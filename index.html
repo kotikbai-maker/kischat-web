@@ -228,13 +228,7 @@
 
         <section class="settings-section" id="limitedGiftsSection">
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-gift"/></svg></span>Мои подарки</h3>
-          <p class="settings-lead">Лимитированные цифровые подарки KisChat с уникальными серийными номерами. Покупай за KisCoins, собирай коллекцию и передавай другим пользователям.</p>
-          <div class="lg-subhead">
-            <b class="field-title"><svg class="ic"><use href="#i-sparkles"/></svg> Лимитированные коллекции</b>
-            <button type="button" id="lgRefreshCatalog" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Обновить</span></button>
-          </div>
-          <div id="lgCatalog" class="lg-grid"><div class="settings-note">Загрузка коллекций…</div></div>
-          <div id="lgCatalogStatus" class="settings-status" role="status"></div>
+          <p class="settings-lead">Лимитированные NFT-подарки KisChat с уникальными серийными номерами. Покупай их в «Маркетплейсе подарков» — после покупки подарок появится здесь. Нажми «Носить», чтобы перекрасить профиль в цвет подарка и добавить его фоновые эмодзи. Передача подарка другому пользователю стоит 25 KisCoins.</p>
           <div class="lg-subhead lg-owned-head">
             <b class="field-title"><svg class="ic"><use href="#i-gift"/></svg> Мои подарки</b>
             <div class="lg-sort-wrap"><label for="lgSort" class="lg-sort-label">Сортировка</label><select id="lgSort" class="lg-select"><option value="date">По дате получения</option><option value="rarity">По редкости</option></select></div>
@@ -246,16 +240,20 @@
 
         <section class="settings-section" id="limitedMarketSection">
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-cart"/></svg></span>Маркетплейс подарков</h3>
-          <p class="settings-lead">Вторичный рынок лимитированных подарков. Выставляй свои экземпляры за KisCoins и покупай редкие серийные номера у других коллекционеров.</p>
+          <p class="settings-lead">Все доступные лимитированные NFT-подарки KisChat и лоты коллекционеров. Купи подарок за KisCoins — и он появится в «Моих подарках» в профиле. Передача подарка другому пользователю стоит 25 KisCoins.</p>
           <div class="lg-subhead">
-            <b class="field-title"><svg class="ic"><use href="#i-sparkles"/></svg> Лоты коллекционеров</b>
+            <b class="field-title"><svg class="ic"><use href="#i-sparkles"/></svg> Доступные к покупке</b>
+          </div>
+          <div id="lgMarketPrimary" class="lg-grid"><div class="settings-note">Загрузка доступных подарков…</div></div>
+          <div class="lg-subhead lg-market-list-head">
+            <b class="field-title"><svg class="ic"><use href="#i-gift"/></svg> Лоты коллекционеров</b>
             <div class="lg-sort-wrap">
               <label for="lgMarketSort" class="lg-sort-label">Сортировка</label>
               <select id="lgMarketSort" class="lg-select"><option value="new">Сначала новые</option><option value="price_asc">Сначала дешёвые</option><option value="price_desc">Сначала дорогие</option><option value="rarity">По редкости</option></select>
               <button type="button" id="lgMarketRefresh" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Обновить</span></button>
             </div>
           </div>
-          <div id="lgMarket" class="lg-grid"><div class="settings-note">Загрузка маркетплейса…</div></div>
+          <div id="lgMarket" class="lg-grid"><div class="settings-note">Загрузка лотов…</div></div>
           <div id="lgMarketStatus" class="settings-status" role="status"></div>
         </section>
 
@@ -407,6 +405,11 @@
                 <div class="grid-3"><input id="lgAdminSupply" type="number" min="1" max="100000" value="100" placeholder="Тираж"><input id="lgAdminPrice" type="number" min="0" max="1000000" value="1000" placeholder="Цена, KisCoins"><input id="lgAdminModelPath" maxlength="2048" placeholder="GLB-модель: ./gifts/crown.glb или URL"></div>
                 <input id="lgAdminImageUrl" maxlength="2048" placeholder="Ссылка на изображение (https://…)">
                 <div class="lg-admin-files"><label>Изображение: <input id="lgAdminImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><label>3D-модель (.glb): <input id="lgAdminModelFile" type="file" accept=".glb,model/gltf-binary"></label></div>
+                <div class="grid-2 lg-wear-fields">
+                  <label class="lg-color-pick" for="lgAdminWearColor"><span>Цвет профиля при ношении</span><input id="lgAdminWearColor" type="color" value="#6d5cff"></label>
+                  <input id="lgAdminWearEmojis" maxlength="200" placeholder="Фоновые эмодзи профиля: ❄️ 🎄 ✨ 🎁" autocomplete="off">
+                </div>
+                <div class="settings-note">Цвет и фоновые эмодзи применяются к профилю владельца, когда он нажимает «Носить» на подарке. Эмодзи укажи через пробел или запятую — до 12 штук.</div>
                 <div id="lgAdminEditBanner" class="lg-edit-banner hidden"></div>
                 <div class="row-actions"><button type="button" id="lgAdminCreate">Создать коллекцию</button><button type="button" id="lgAdminCancelEdit" class="subtle-btn hidden">Отменить настройку</button><button type="button" id="lgAdminRefresh" class="subtle-btn">Обновить статистику</button></div>
                 <div id="lgAdminStatus" class="settings-status" role="status"></div>

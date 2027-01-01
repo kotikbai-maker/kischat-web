@@ -993,6 +993,7 @@
 
   /* ==================================================== Limited Gifts */
   const LG_MIGRATION = '007_kischat_limited_gifts.sql';
+  const LG_MIGRATION_WEAR = '009_kischat_limited_wear_fee.sql';
   const LG_BUCKET = 'kischat-limited-gifts';
   const LG_RARITY = {
     common: { label: 'Common', ru: 'Обычный', icon: '✦', rank: 1 },
@@ -1011,6 +1012,10 @@
   let lgMarket = [];
   let lgMarketPurchase = null;
   let lgEditingId = null;
+  let lgOwnAppearance = null;
+  let lgPublicProfileSeq = 0;
+  let lgPublicProfileUserId = null;
+  let lgWearBusy = false;
 
   const lgRarity = (r) => LG_RARITY[String(r || 'common').toLowerCase()] || LG_RARITY.common;
   const lgCoins = (n) => Number(n || 0).toLocaleString('ru-RU') + ' KisCoins';
@@ -1020,6 +1025,164 @@
   const lgUuid = () => (window.crypto && typeof window.crypto.randomUUID === 'function')
     ? window.crypto.randomUUID()
     : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
+
+  function lgEmojiList(value) {
+    let arr = [];
+    if (Array.isArray(value)) arr = value.slice();
+    else if (typeof value === 'string') arr = value.split(/[\s,]+/);
+    const seen = new Set();
+    const out = [];
+    arr.forEach((raw) => {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s || seen.has(s)) return;
+      seen.add(s);
+      out.push(s);
+    });
+    return out.slice(0, 12);
+  }
+
+  function lgWearColor(value) {
+    const v = String(value || '').trim().toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(v) ? v : '#6d5cff';
+  }
+
+  function lgBuildEmojiLayer(emojis, count) {
+    const layer = lgEl('div', 'lg-wear-emojis');
+    layer.setAttribute('aria-hidden', 'true');
+    if (!emojis.length) return layer;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i += 1) frag.append(lgEl('span', null, emojis[i % emojis.length]));
+    layer.append(frag);
+    return layer;
+  }
+
+  function lgApplyMeAppearance() {
+    const me = $('me');
+    if (!me) return;
+    const old = me.querySelector(':scope > .lg-wear-emojis');
+    if (old) old.remove();
+    const data = lgOwnAppearance && lgOwnAppearance.worn ? lgOwnAppearance : null;
+    if (!data) {
+      me.classList.remove('lg-wearing');
+      me.style.removeProperty('--lg-wear-color');
+      return;
+    }
+    const color = lgWearColor(data.wear_color);
+    const emojis = lgEmojiList(data.wear_emojis);
+    me.style.setProperty('--lg-wear-color', color);
+    me.classList.add('lg-wearing');
+    if (emojis.length) me.prepend(lgBuildEmojiLayer(emojis, 36));
+  }
+
+  function lgResetPublicProfileAppearance() {
+    const overlay = $('publicProfileOverlay');
+    if (!overlay) return;
+    const modal = overlay.querySelector('.profile-modal');
+    const cover = overlay.querySelector('.profile-cover');
+    if (modal) {
+      modal.classList.remove('lg-wearing');
+      modal.style.removeProperty('--lg-wear-color');
+    }
+    if (cover) {
+      cover.classList.remove('lg-wearing');
+      cover.style.removeProperty('--lg-wear-color');
+      cover.querySelectorAll(':scope > .lg-wear-emojis').forEach((n) => n.remove());
+    }
+  }
+
+  function lgApplyPublicProfileAppearance(data) {
+    const overlay = $('publicProfileOverlay');
+    if (!overlay) return;
+    const modal = overlay.querySelector('.profile-modal');
+    const cover = overlay.querySelector('.profile-cover');
+    if (!modal || !cover) return;
+    cover.querySelectorAll(':scope > .lg-wear-emojis').forEach((n) => n.remove());
+    if (!data || !data.worn) {
+      modal.classList.remove('lg-wearing');
+      modal.style.removeProperty('--lg-wear-color');
+      cover.classList.remove('lg-wearing');
+      cover.style.removeProperty('--lg-wear-color');
+      return;
+    }
+    const color = lgWearColor(data.wear_color);
+    const emojis = lgEmojiList(data.wear_emojis);
+    modal.style.setProperty('--lg-wear-color', color);
+    modal.classList.add('lg-wearing');
+    cover.style.setProperty('--lg-wear-color', color);
+    cover.classList.add('lg-wearing');
+    if (emojis.length) cover.append(lgBuildEmojiLayer(emojis, 63));
+  }
+
+  async function loadOwnLimitedAppearance() {
+    if (typeof db === 'undefined' || !db || typeof user === 'undefined' || !user) {
+      lgOwnAppearance = null;
+      lgApplyMeAppearance();
+      return;
+    }
+    try {
+      const r = await db.rpc('get_kischat_limited_profile_appearance', { p_user_id: null });
+      if (r && r.error) {
+        const msg = String(r.error.message || '');
+        if (r.error.code === 'PGRST202' || /could not find the function|schema cache/i.test(msg)) {
+          lgOwnAppearance = null;
+          lgApplyMeAppearance();
+        }
+        return;
+      }
+      lgOwnAppearance = r && r.data && r.data.worn ? r.data : null;
+      lgApplyMeAppearance();
+    } catch (e) {
+      // 009 may not be applied yet — keep the current profile look.
+    }
+  }
+
+  async function lgLoadPublicProfileAppearance(userId) {
+    if (!userId || typeof db === 'undefined' || !db) return;
+    const seq = ++lgPublicProfileSeq;
+    const overlay = $('publicProfileOverlay');
+    try {
+      const r = await db.rpc('get_kischat_limited_profile_appearance', { p_user_id: userId });
+      if (!r || r.error) return;
+      if (seq !== lgPublicProfileSeq || !overlay || overlay.classList.contains('hidden')) return;
+      lgApplyPublicProfileAppearance(r.data || null);
+    } catch (e) {}
+  }
+
+  async function lgRefreshOpenPublicAppearance() {
+    const overlay = $('publicProfileOverlay');
+    if (!overlay || overlay.classList.contains('hidden') || !lgPublicProfileUserId) return;
+    await lgLoadPublicProfileAppearance(lgPublicProfileUserId);
+  }
+
+  if (typeof window.openPublicProfile === 'function') {
+    const lgBaseOpenPublicProfile = window.openPublicProfile;
+    window.openPublicProfile = async function (userId) {
+      lgPublicProfileUserId = userId || null;
+      lgPublicProfileSeq += 1;
+      lgResetPublicProfileAppearance();
+      try { await lgBaseOpenPublicProfile.apply(this, arguments); } catch (e) { console.warn('public profile', e); }
+      if (userId) await lgLoadPublicProfileAppearance(userId);
+    };
+  }
+
+  if (typeof window.updateMyProfileDisplay === 'function') {
+    const lgBaseUpdateMyProfileDisplay = window.updateMyProfileDisplay;
+    window.updateMyProfileDisplay = function () {
+      const out = lgBaseUpdateMyProfileDisplay.apply(this, arguments);
+      lgApplyMeAppearance();
+      return out;
+    };
+  }
+
+  const lgPublicOverlay = $('publicProfileOverlay');
+  if (lgPublicOverlay) {
+    lgPublicOverlay.addEventListener('click', (e) => {
+      if (e.target !== lgPublicOverlay && !(e.target.closest && e.target.closest('#closePublicProfile'))) return;
+      lgPublicProfileSeq += 1;
+      lgPublicProfileUserId = null;
+      setTimeout(lgResetPublicProfileAppearance, 0);
+    }, true);
+  }
 
   function lgModelSrc(item) {
     const mp = lgNormalizeUrl(item && item.model_path);
@@ -1107,14 +1270,23 @@
       const foot = lgEl('div', 'lg-card-foot');
       foot.append(lgEl('span', 'lg-edition', lgRarity(item.rarity).ru));
       if (item.listing_id) {
-        const cancelBtn = lgEl('button', 'lg-btn lg-btn-ghost', 'Снять');
+        const cancelBtn = lgEl('button', 'lg-btn lg-btn-ghost', 'Снять с продажи');
         cancelBtn.type = 'button';
         cancelBtn.dataset.lgCancelListing = item.listing_id;
         cancelBtn.onclick = (e) => { e.stopPropagation(); lgCancelListing(item.listing_id, cancelBtn); };
         foot.append(cancelBtn);
       }
+      const wearBtn = lgEl('button', 'lg-btn lg-btn-ghost lg-wear-btn' + (item.is_worn ? ' is-worn' : ''), item.is_worn ? 'Снять' : 'Носить');
+      wearBtn.type = 'button';
+      wearBtn.dataset.lgWear = item.id;
+      wearBtn.dataset.lgWearAction = item.is_worn ? 'unwear' : 'wear';
+      wearBtn.title = item.is_worn ? 'Снять подарок с профиля' : 'Носить подарок на профиле';
+      wearBtn.setAttribute('aria-label', wearBtn.title);
+      wearBtn.onclick = (e) => { e.stopPropagation(); lgToggleWear(item, wearBtn, $('lgOwnedStatus')); };
+      foot.append(wearBtn);
       const btn = lgEl('button', 'lg-btn lg-btn-ghost', 'Открыть');
       btn.type = 'button';
+      btn.dataset.lgOpenGift = item.id;
       btn.onclick = (e) => { e.stopPropagation(); openLgDetailGift(item.id); };
       foot.append(btn);
       body.append(foot);
@@ -1146,39 +1318,54 @@
     return card;
   }
 
-  function lgRenderCatalog() {
-    const host = $('lgCatalog');
+  function lgSortPrimary(items, sort) {
+    const arr = items.slice();
+    const mode = String(sort || 'new');
+    const dateOf = (x) => {
+      const d = new Date(x.launched_at || x.created_at || 0).getTime();
+      return isNaN(d) ? 0 : d;
+    };
+    arr.sort((a, b) => {
+      if (mode === 'price_asc') return Number(a.price || 0) - Number(b.price || 0) || dateOf(b) - dateOf(a);
+      if (mode === 'price_desc') return Number(b.price || 0) - Number(a.price || 0) || dateOf(b) - dateOf(a);
+      if (mode === 'rarity') return lgRarity(b.rarity).rank - lgRarity(a.rarity).rank || dateOf(b) - dateOf(a);
+      return dateOf(b) - dateOf(a);
+    });
+    return arr;
+  }
+
+  function lgRenderPrimary(error) {
+    const host = $('lgMarketPrimary');
     if (!host) return;
     host.replaceChildren();
-    if (!lgCatalog.length) {
-      host.append(lgEl('div', 'lg-empty', 'Пока нет запущенных коллекций. Как только владелец запустит выпуск — он появится здесь.'));
+    if (error) {
+      host.append(lgEl('div', 'lg-empty', 'Не удалось загрузить доступные подарки.'));
+      return;
+    }
+    const sort = ($('lgMarketSort') && $('lgMarketSort').value) || 'new';
+    const offers = lgSortPrimary(lgCatalog.filter((item) => item && item.status === 'active'), sort);
+    if (!offers.length) {
+      host.append(lgEl('div', 'lg-empty', 'Сейчас нет доступных к покупке лимитированных подарков. Загляни позже.'));
       return;
     }
     const frag = document.createDocumentFragment();
-    lgCatalog.forEach((item) => frag.append(lgCard(item, 'catalog')));
+    offers.forEach((item) => frag.append(lgCard(item, 'catalog')));
     host.append(frag);
   }
 
   async function loadLimitedCatalog(report) {
-    const host = $('lgCatalog');
-    const status = $('lgCatalogStatus');
-    if (!host) return;
-    if (!lgCatalog.length) {
-      host.replaceChildren();
-      const sk = lgEl('div', 'lg-skeleton');
-      host.append(sk);
-    }
+    const status = $('lgMarketStatus');
     try {
       if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
       const r = await db.rpc('get_kischat_limited_catalog');
       if (r.error) throw r.error;
       lgCatalog = Array.isArray(r.data) ? r.data : [];
-      lgRenderCatalog();
-      if (report && status) setStatus(status, '', '');
+      lgRenderPrimary();
+      if (report && status && status.classList.contains('error')) setStatus(status, '', '');
     } catch (e) {
-      host.replaceChildren();
-      host.append(lgEl('div', 'lg-empty', 'Не удалось загрузить каталог лимитированных подарков.'));
-      if (report || !lgCatalog.length) setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
+      lgCatalog = [];
+      lgRenderPrimary(e);
+      if (report && status) setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
     }
   }
 
@@ -1224,6 +1411,57 @@
     }
   }
 
+  async function lgToggleWear(gift, btn, statusEl) {
+    if (!gift || !gift.id || lgWearBusy) return;
+    const makeWorn = !gift.is_worn;
+    lgWearBusy = true;
+    if (btn) { btn.disabled = true; btn.dataset.lgWearBusy = '1'; }
+    const status = statusEl || $('lgOwnedStatus');
+    setStatus(status, makeWorn ? 'Надеваем подарок на профиль…' : 'Снимаем подарок с профиля…', '');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      const r = makeWorn
+        ? await db.rpc('wear_kischat_limited_gift', { p_gift_id: gift.id })
+        : await db.rpc('unwear_kischat_limited_gift', {});
+      if (r.error) throw r.error;
+      const data = r.data || {};
+      const worn = makeWorn ? data.worn !== false : false;
+      gift.is_worn = worn;
+      lgOwned.forEach((g) => { if (g.id === gift.id) g.is_worn = worn; });
+      if (worn) {
+        lgOwnAppearance = Object.assign({}, data, {
+          worn: true,
+          wear_color: data.wear_color || gift.wear_color,
+          wear_emojis: data.wear_emojis != null ? data.wear_emojis : (gift.wear_emojis || [])
+        });
+      } else {
+        lgOwnAppearance = null;
+      }
+      lgApplyMeAppearance();
+      if (btn) {
+        btn.textContent = worn ? 'Снять' : 'Носить';
+        btn.classList.toggle('is-worn', worn);
+        btn.dataset.lgWearAction = worn ? 'unwear' : 'wear';
+        btn.title = worn ? 'Снять подарок с профиля' : 'Носить подарок на профиле';
+        btn.setAttribute('aria-label', btn.title);
+      }
+      setStatus(status, worn ? 'Подарок надет: профиль перекрашен, фоновые эмодзи включены.' : 'Подарок снят с профиля.', 'ok');
+      if (typeof showSystemNotice === 'function') {
+        showSystemNotice(worn
+          ? 'Подарок «' + (gift.title || '') + '» теперь на твоём профиле ✨'
+          : 'Подарок «' + (gift.title || '') + '» снят с профиля');
+      }
+      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadOwnLimitedAppearance()]);
+      await lgRefreshOpenPublicAppearance();
+      if (ownerVisible()) loadLimitedAdmin();
+    } catch (e) {
+      setStatus(status, rpcErrorMessage(e, LG_MIGRATION_WEAR), 'error');
+    } finally {
+      lgWearBusy = false;
+      if (btn && btn.isConnected) { btn.disabled = false; btn.removeAttribute('data-lg-wear-busy'); }
+    }
+  }
+
   /* ------------------------------------------------ marketplace */
   function lgMarketCard(item) {
     const rarity = lgRarity(item.rarity).label.toLowerCase();
@@ -1265,10 +1503,14 @@
     return card;
   }
 
-  function lgRenderMarketplace() {
+  function lgRenderMarketplace(error) {
     const host = $('lgMarket');
     if (!host) return;
     host.replaceChildren();
+    if (error) {
+      host.append(lgEl('div', 'lg-empty', 'Не удалось загрузить лоты коллекционеров.'));
+      return;
+    }
     if (!lgMarket.length) {
       host.append(lgEl('div', 'lg-empty', 'На маркетплейсе пока нет активных лотов. Выстави свой подарок из коллекции или загляни позже.'));
       return;
@@ -1282,18 +1524,32 @@
     const host = $('lgMarket');
     const status = $('lgMarketStatus');
     if (!host) return;
+    let catErr = null;
+    let mktErr = null;
     try {
       if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
       const sort = ($('lgMarketSort') && $('lgMarketSort').value) || 'new';
-      const r = await db.rpc('get_kischat_limited_marketplace', { p_sort: sort });
-      if (r.error) throw r.error;
-      lgMarket = Array.isArray(r.data) ? r.data : [];
-      lgRenderMarketplace();
-      if (status && (report || status.classList.contains('error'))) setStatus(status, '', '');
+      const [catRes, mktRes] = await Promise.all([
+        db.rpc('get_kischat_limited_catalog'),
+        db.rpc('get_kischat_limited_marketplace', { p_sort: sort })
+      ]);
+      if (catRes.error) catErr = catRes.error;
+      else lgCatalog = Array.isArray(catRes.data) ? catRes.data : [];
+      if (mktRes.error) mktErr = mktRes.error;
+      else lgMarket = Array.isArray(mktRes.data) ? mktRes.data : [];
     } catch (e) {
-      lgMarket = [];
-      host.replaceChildren(lgEl('div', 'lg-empty', 'Не удалось загрузить маркетплейс подарков.'));
-      if (status) setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
+      catErr = e;
+      mktErr = e;
+    }
+    if (catErr) lgCatalog = [];
+    if (mktErr) lgMarket = [];
+    lgRenderPrimary(catErr);
+    lgRenderMarketplace(mktErr);
+    const firstErr = mktErr || catErr;
+    if (firstErr) {
+      if (status) setStatus(status, rpcErrorMessage(firstErr, LG_MIGRATION), 'error');
+    } else if (status && (report || status.classList.contains('error'))) {
+      setStatus(status, '', '');
     }
   }
 
@@ -1318,7 +1574,7 @@
       if (typeof showSystemNotice === 'function') showSystemNotice('Куплен подарок «' + (data.title || item.title) + '» ' + (data.serial_label || '') + ' за ' + lgCoins(data.price) + ' 🎉');
       if (typeof launchConfetti === 'function') launchConfetti();
       if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) {} }
-      await Promise.all([loadLimitedMarketplace(false), loadLimitedMyGifts(), loadLimitedCatalog(false)]);
+      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false)]);
       if (ownerVisible()) loadLimitedAdmin();
       lgOpenReveal(data);
     } catch (e) {
@@ -1337,7 +1593,7 @@
       const r = await db.rpc('cancel_kischat_limited_listing', { p_listing_id: listingId });
       if (r.error) throw r.error;
       if (typeof showSystemNotice === 'function') showSystemNotice('Лот снят с продажи');
-      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadLimitedCatalog(false)]);
+      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false)]);
       if (ownerVisible()) loadLimitedAdmin();
       if (giftId && lgDetailOverlay && !lgDetailOverlay.classList.contains('hidden')) openLgDetailGift(giftId);
     } catch (e) {
@@ -1471,13 +1727,16 @@
     try {
       if (typeof openSettings === 'function') openSettings();
     } catch (e) { console.warn('openSettings', e); }
-    try { refreshSettingsUI('profile'); } catch (e) {}
+    try { refreshSettingsUI(giftId ? 'profile' : 'market'); } catch (e) {}
     setTimeout(() => {
-      const sec = $('limitedGiftsSection');
+      const sec = $(giftId ? 'limitedGiftsSection' : 'limitedMarketSection');
       if (sec && typeof sec.scrollIntoView === 'function') sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       let card = null;
       if (giftId) card = document.querySelector('#lgOwned .lg-card[data-gift-id="' + String(giftId).replace(/"/g, '\\"') + '"]');
-      if (!card && collectionId) card = document.querySelector('#lgCatalog .lg-card[data-collection-id="' + String(collectionId).replace(/"/g, '\\"') + '"]');
+      if (!card && collectionId) {
+        const primary = document.querySelector('#lgMarketPrimary .lg-card[data-collection-id="' + String(collectionId).replace(/"/g, '\\"') + '"]');
+        card = primary;
+      }
       if (card) {
         card.classList.add('is-highlight');
         setTimeout(() => card.classList.remove('is-highlight'), 2000);
@@ -1613,7 +1872,7 @@
       buyBtn.onclick = () => lgBuyCollection(col, buyBtn, status);
     }
     actions.append(buyBtn, status);
-    const viewBtn = lgEl('button', 'lg-btn lg-btn-ghost lg-btn-block', 'Показать в коллекции');
+    const viewBtn = lgEl('button', 'lg-btn lg-btn-ghost lg-btn-block', 'Показать на маркетплейсе');
     viewBtn.type = 'button';
     viewBtn.onclick = () => lgShowInCollection(null, col.id);
     actions.append(viewBtn);
@@ -1641,8 +1900,8 @@
       if (typeof showSystemNotice === 'function') showSystemNotice('Подарок «' + (data.title || col.title) + '» ' + (data.serial_label || '') + ' теперь твой! 🎉');
       if (typeof launchConfetti === 'function') launchConfetti();
       if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) {} }
-      loadLimitedCatalog();
       loadLimitedMyGifts();
+      loadLimitedMarketplace(false);
       if (ownerVisible()) loadLimitedAdmin();
       lgOpenReveal(data);
     } catch (e) {
@@ -1711,6 +1970,18 @@
       continueBtn.onclick = () => { lgCloseDetail(); const sec = $('limitedGiftsSection'); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       actions.append(continueBtn);
 
+      if (g.is_owner) {
+        const wearBtn = lgEl('button', 'lg-btn lg-btn-block lg-wear-btn' + (g.is_worn ? ' is-worn' : ''), g.is_worn ? 'Снять' : 'Носить');
+        wearBtn.type = 'button';
+        wearBtn.id = 'lgDetailWearButton';
+        wearBtn.dataset.lgWear = g.id;
+        wearBtn.dataset.lgWearAction = g.is_worn ? 'unwear' : 'wear';
+        wearBtn.title = g.is_worn ? 'Снять подарок с профиля' : 'Носить подарок на профиле';
+        wearBtn.setAttribute('aria-label', wearBtn.title);
+        wearBtn.onclick = () => lgToggleWear(g, wearBtn, status);
+        actions.append(wearBtn);
+      }
+
       if (g.is_owner && g.listing_id) {
         const listed = lgEl('div', 'lg-transfer');
         listed.append(lgEl('label', null, 'Выставлен на маркетплейсе за ' + lgCoins(g.listing_price)));
@@ -1742,7 +2013,7 @@
         actions.append(sale);
 
         const transfer = lgEl('div', 'lg-transfer');
-        const lab = lgEl('label', null, 'Передать подарок другому пользователю');
+        const lab = lgEl('label', null, 'Передать подарок другому пользователю · 25 KisCoins');
         lab.htmlFor = 'lgTransferInput';
         const row = lgEl('div', 'lg-transfer-row');
         const input = document.createElement('input');
@@ -1757,6 +2028,7 @@
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lgTransferGift(g, input, sendBtn, status); } });
         row.append(input, sendBtn);
         transfer.append(lab, row);
+        transfer.append(lgEl('div', 'settings-note', 'Стоимость передачи — 25 KisCoins. Сумма списывается с твоего баланса KisCoins.'));
         actions.append(transfer);
       } else if (g.listing_id) {
         const buyBox = lgEl('div', 'lg-transfer');
@@ -1785,7 +2057,7 @@
     const target = String((input && input.value) || '').trim().replace(/^@+/, '');
     if (!target) { setStatus(status, 'Укажи ник получателя.', 'error'); if (input) input.focus(); return; }
     const confirmed = typeof window.confirm === 'function'
-      ? window.confirm('Передать подарок «' + (gift.title || '') + '» ' + (gift.serial_label || '') + ' пользователю @' + target + '? После передачи вернуть его сможет только получатель.')
+      ? window.confirm('Передать подарок «' + (gift.title || '') + '» ' + (gift.serial_label || '') + ' пользователю @' + target + '? Передача стоит 25 KisCoins — сумма спишется с твоего баланса. После передачи вернуть его сможет только получатель.')
       : true;
     if (!confirmed) return;
     btn.disabled = true;
@@ -1795,10 +2067,12 @@
       const r = await db.rpc('transfer_kischat_limited_gift', { p_gift_id: gift.id, p_to_username: target });
       if (r.error) throw r.error;
       const data = r.data || {};
-      setStatus(status, 'Подарок передан пользователю @' + (data.recipient_username || target) + '.', 'ok');
-      if (typeof showSystemNotice === 'function') showSystemNotice('Подарок «' + (data.title || gift.title) + '» ' + (data.serial_label || '') + ' передан @' + (data.recipient_username || target));
-      loadLimitedMyGifts();
-      loadLimitedCatalog();
+      const fee = Number(data.fee != null ? data.fee : 25);
+      setStatus(status, 'Подарок передан пользователю @' + (data.recipient_username || target) + '. Списано ' + fee + ' KisCoins.' + (data.balance != null ? ' Баланс: ' + lgCoins(data.balance) + '.' : ''), 'ok');
+      if (typeof showSystemNotice === 'function') showSystemNotice('Подарок «' + (data.title || gift.title) + '» ' + (data.serial_label || '') + ' передан @' + (data.recipient_username || target) + ' · списано ' + fee + ' KisCoins');
+      if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) {} }
+      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadOwnLimitedAppearance()]);
+      lgRefreshOpenPublicAppearance();
       if (ownerVisible()) loadLimitedAdmin();
       setTimeout(() => { if (gift && gift.id && !lgDetailOverlay.classList.contains('hidden')) openLgDetailGift(gift.id); }, 500);
     } catch (e) {
@@ -1872,6 +2146,12 @@
           lgEl('span', null, 'Запуск: ' + lgDate(c.launched_at))
         );
         if (c.ended_at) meta.append(lgEl('span', null, 'Завершён: ' + lgDate(c.ended_at)));
+        const wearMeta = lgEl('span', 'lg-admin-wear-meta');
+        const dot = lgEl('i', 'lg-admin-color-dot');
+        dot.style.background = lgWearColor(c.wear_color);
+        const adminEmojis = lgEmojiList(c.wear_emojis);
+        wearMeta.append(dot, document.createTextNode('Оформление профиля: ' + lgWearColor(c.wear_color) + (adminEmojis.length ? ' · ' + adminEmojis.join(' ') : '')));
+        meta.append(wearMeta);
         item.append(meta);
         item.append(lgProgress(Number(c.issued_count || 0), Number(c.total_supply || 0)));
 
@@ -1924,7 +2204,7 @@
             const li = document.createElement('li');
             const who = o.username ? '@' + o.username : (o.display_name || 'пользователь');
             const via = o.acquired_via === 'admin_grant' ? 'выдан владельцем' : (o.acquired_via === 'transfer' ? 'передача' : (o.acquired_via === 'marketplace' ? 'маркетплейс' : 'покупка'));
-            li.textContent = (o.serial_label || '#' + o.serial_number) + ' · ' + who + ' · ' + via + (Number(o.acquired_price) > 0 ? ' · ' + lgCoins(o.acquired_price) : '') + ' · ' + lgDate(o.acquired_at);
+            li.textContent = (o.serial_label || '#' + o.serial_number) + ' · ' + who + ' · ' + via + (o.is_worn ? ' · надет' : '') + (Number(o.acquired_price) > 0 ? ' · ' + lgCoins(o.acquired_price) : '') + ' · ' + lgDate(o.acquired_at);
             ul.append(li);
           });
           details.append(ul);
@@ -1990,8 +2270,8 @@
       setStatus(status, action === 'start' ? 'Выпуск «' + col.title + '» запущен.' : 'Выпуск «' + col.title + '» завершён.', 'ok');
       if (typeof showSystemNotice === 'function') showSystemNotice(action === 'start' ? 'Выпуск «' + col.title + '» запущен 🚀' : 'Выпуск «' + col.title + '» завершён');
       loadLimitedAdmin();
-      loadLimitedCatalog();
       loadLimitedMyGifts();
+      loadLimitedMarketplace(false);
     } catch (e) {
       setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
     } finally { btn.disabled = false; }
@@ -2011,7 +2291,7 @@
       setStatus(status, 'Подарок «' + col.title + '» ' + (data.serial_label || '') + ' выдан @' + (data.recipient_username || target) + '.', 'ok');
       if (input) input.value = '';
       loadLimitedAdmin();
-      loadLimitedCatalog();
+      loadLimitedMarketplace(false);
     } catch (e) {
       setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
     } finally { btn.disabled = false; }
@@ -2053,6 +2333,8 @@
     if ($('lgAdminSupply')) $('lgAdminSupply').value = '100';
     if ($('lgAdminPrice')) $('lgAdminPrice').value = '1000';
     if ($('lgAdminRarity')) $('lgAdminRarity').value = 'common';
+    if ($('lgAdminWearColor')) $('lgAdminWearColor').value = '#6d5cff';
+    if ($('lgAdminWearEmojis')) $('lgAdminWearEmojis').value = '';
     if ($('lgAdminCreate')) $('lgAdminCreate').textContent = 'Создать коллекцию';
     const banner = $('lgAdminEditBanner');
     if (banner) { banner.classList.add('hidden'); banner.textContent = ''; }
@@ -2072,6 +2354,8 @@
     if ($('lgAdminImageUrl')) $('lgAdminImageUrl').value = col.image_url || '';
     if ($('lgAdminImageFile')) $('lgAdminImageFile').value = '';
     if ($('lgAdminModelFile')) $('lgAdminModelFile').value = '';
+    if ($('lgAdminWearColor')) $('lgAdminWearColor').value = lgWearColor(col.wear_color);
+    if ($('lgAdminWearEmojis')) $('lgAdminWearEmojis').value = lgEmojiList(col.wear_emojis).join(' ');
     if ($('lgAdminCreate')) $('lgAdminCreate').textContent = 'Сохранить изменения';
     const banner = $('lgAdminEditBanner');
     if (banner) {
@@ -2098,12 +2382,23 @@
     const price = Number(($('lgAdminPrice') || {}).value);
     let imageUrl = String(($('lgAdminImageUrl') || {}).value || '').trim();
     let modelPath = String(($('lgAdminModelPath') || {}).value || '').trim();
+    const rawColor = String(($('lgAdminWearColor') || {}).value || '#6d5cff').trim();
+    const wearEmojis = [];
+    const wearSeen = new Set();
+    const wearTokens = String(($('lgAdminWearEmojis') || {}).value || '').split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
     if (!title) { setStatus(status, 'Введи название коллекции.', 'error'); if ($('lgAdminTitle')) $('lgAdminTitle').focus(); return; }
     if (!LG_RARITY[rarity]) { setStatus(status, 'Выбери редкость.', 'error'); return; }
     if (!Number.isInteger(supply) || supply < 1 || supply > 100000) { setStatus(status, 'Тираж должен быть целым числом от 1 до 100 000.', 'error'); return; }
     if (!Number.isInteger(price) || price < 0 || price > 1000000) { setStatus(status, 'Цена должна быть целым числом от 0 до 1 000 000 KisCoins.', 'error'); return; }
     if (imageUrl && !/^(https?:\/\/\S+|\.{0,2}\/\S+)$/i.test(imageUrl)) { setStatus(status, 'Ссылка на изображение должна начинаться с http(s):// или быть относительным путём.', 'error'); return; }
     if (modelPath && !/^(https?:\/\/\S+|\.{0,2}\/\S+)$/i.test(modelPath)) { setStatus(status, 'Ссылка на 3D-модель должна начинаться с http(s):// или быть относительным путём.', 'error'); return; }
+    if (!/^#[0-9a-fA-F]{6}$/.test(rawColor)) { setStatus(status, 'Цвет профиля должен быть в формате #RRGGBB.', 'error'); return; }
+    for (const token of wearTokens) {
+      if ([...token].length > 16) { setStatus(status, 'Один эмодзи слишком длинный — максимум 16 символов.', 'error'); return; }
+      if (!wearSeen.has(token)) { wearSeen.add(token); wearEmojis.push(token); }
+    }
+    if (wearEmojis.length > 12) { setStatus(status, 'Фоновых эмодзи можно указать не больше 12.', 'error'); return; }
+    const wearColor = rawColor.toLowerCase();
 
     const imgFile = $('lgAdminImageFile') && $('lgAdminImageFile').files ? $('lgAdminImageFile').files[0] : null;
     const modelFile = $('lgAdminModelFile') && $('lgAdminModelFile').files ? $('lgAdminModelFile').files[0] : null;
@@ -2124,7 +2419,9 @@
           p_model_path: modelPath,
           p_rarity: rarity,
           p_total_supply: supply,
-          p_price: price
+          p_price: price,
+          p_wear_color: wearColor,
+          p_wear_emojis: wearEmojis
         });
       } else {
         r = await db.rpc('admin_create_kischat_limited_collection', {
@@ -2135,7 +2432,9 @@
           p_rarity: rarity,
           p_total_supply: supply,
           p_price: price,
-          p_status: 'draft'
+          p_status: 'draft',
+          p_wear_color: wearColor,
+          p_wear_emojis: wearEmojis
         });
       }
       if (r.error) throw r.error;
@@ -2149,7 +2448,6 @@
       }
       lgAdminResetForm();
       loadLimitedAdmin();
-      loadLimitedCatalog();
       loadLimitedMarketplace(false);
     } catch (e) {
       setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
@@ -2174,7 +2472,7 @@
         ids.push(n.id);
       }
       try { await db.rpc('mark_kischat_limited_notifications_read', { p_ids: ids }); } catch (e) {}
-      await Promise.all([loadLimitedMyGifts(), loadLimitedCatalog(false), loadLimitedMarketplace(false)]);
+      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadOwnLimitedAppearance()]);
       if (ownerVisible()) loadLimitedAdmin();
     } catch (e) {
       console.warn('limited notifications', e);
@@ -2187,7 +2485,7 @@
     const o = opts || {};
     if (typeof user === 'undefined' || !user) return;
     await Promise.all([
-      loadLimitedCatalog(!!o.report),
+      loadOwnLimitedAppearance(),
       loadLimitedMyGifts(),
       loadLimitedMarketplace(!!o.report)
     ]);
@@ -2202,10 +2500,9 @@
   }
 
   /* ------------------------------------------------ UI bindings */
-  on($('lgRefreshCatalog'), 'click', () => refreshLimitedGifts({ report: true }));
   on($('lgSort'), 'change', () => loadLimitedMyGifts());
   on($('lgMarketRefresh'), 'click', () => loadLimitedMarketplace(true));
-  on($('lgMarketSort'), 'change', () => loadLimitedMarketplace(false));
+  on($('lgMarketSort'), 'change', () => { lgRenderPrimary(); loadLimitedMarketplace(false); });
   on($('lgAdminCancelEdit'), 'click', () => { lgAdminResetForm(); setStatus($('lgAdminStatus'), '', ''); });
   on($('lgDetailClose'), 'click', () => lgCloseDetail());
   if (lgDetailOverlay) on(lgDetailOverlay, 'click', (e) => { if (e.target === lgDetailOverlay) lgCloseDetail(); });
@@ -2223,6 +2520,7 @@
     getCatalog: () => lgCatalog.slice(),
     getOwned: () => lgOwned.slice(),
     getMarket: () => lgMarket.slice(),
+    getOwnAppearance: () => (lgOwnAppearance ? JSON.parse(JSON.stringify(lgOwnAppearance)) : null),
     editAdmin: (id) => { if (lgAdminData && Array.isArray(lgAdminData.collections)) { const c = lgAdminData.collections.find((x) => x.id === id); if (c) lgAdminEdit(c); } }
   };
 
