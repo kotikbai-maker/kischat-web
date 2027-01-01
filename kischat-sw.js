@@ -1,5 +1,5 @@
 /* KisChat Beta 9.0 service worker: app-shell cache + push notification click routing. */
-const VERSION = 'kischat-beta11-v1';
+const VERSION = 'kischat-beta11-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -54,16 +54,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Network-first: stale app-shell assets (enhance.js/styles.css) must never
+  // outlive a deploy. The cache is only the offline fallback.
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const cached = await cache.match(req, { ignoreSearch: true });
-    const network = fetch(req)
-      .then((res) => {
-        if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).catch(() => {});
-        return res;
-      })
-      .catch(() => cached);
-    return cached || network;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone()).catch(() => {});
+      return res;
+    } catch (err) {
+      return cached || Response.error();
+    }
   })());
 });
 

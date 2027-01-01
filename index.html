@@ -474,6 +474,24 @@
 <canvas id="confettiLayer" class="confetti-layer" aria-hidden="true"></canvas>
 
 <script>
+/* Reload once when a new service worker takes over so stale enhance.js/styles never stick. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var KEY = 'kis-sw-takeover-reload';
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!navigator.serviceWorker.controller) return;
+    if (sessionStorage.getItem(KEY)) return;
+    sessionStorage.setItem(KEY, '1');
+    location.reload();
+  });
+  setTimeout(function () { sessionStorage.removeItem(KEY); }, 8000);
+  navigator.serviceWorker.getRegistration().then(function (reg) {
+    if (reg && reg.update) reg.update().catch(function () {});
+  }).catch(function () {});
+})();
+</script>
+
+<script>
 const SUPABASE_PROJECT_URL="https://mwmtpuevuicmplspjscv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YiogyQuhKGHdwDC9E_4erw_rnTt8e0v";
 const OWNER_EMAIL="kotikbai@timophei.ru";
