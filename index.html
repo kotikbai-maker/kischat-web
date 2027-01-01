@@ -1,0 +1,1548 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080f">
+<meta name="description" content="KisChat — личный мессенджер: переписки, подарки, опросы, реакции и KisChat Plus.">
+<title>KisChat — мессенджер</title>
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="vendor/model-viewer.min.js"></script>
+</head>
+<body>
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1.2-3 3.8-4.5 7-4.5s5.8 1.5 7 4.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8"/><path d="M18 15.8c2 .6 3.4 2 4 4.2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09A1.65 1.65 0 0015 4.6a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.14.6.65 1.03 1.26 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0014 0v-1"/><path d="M12 18v4"/><path d="M8 22h8"/></symbol>
+<symbol id="i-poll" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 010-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 010 5"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M15 10.2c-.5-.8-1.5-1.2-3-1.2-1.7 0-3 .8-3 1.9 0 2.6 6 1.3 6 3.9 0 1.1-1.3 1.9-3 1.9-1.5 0-2.5-.4-3-1.2"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></symbol>
+<symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 17l-5-5 5-5"/><path d="M4 12h10a6 6 0 016 6v1"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l2 2.2v1H7v-1z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M4 6l16 12"/><path d="M20 6L4 18"/><path d="M9 4l3 2 3-2"/><path d="M9 20l3-2 3 2"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M2 18h20"/><path d="M4 8l4 4 4-7 4 7 4-4-2 8H6z"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13l9-9"/><path d="M15 6l3 3"/><path d="M18 3l3 3"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.1 10.1 0 0112 19c-7 0-11-7-11-7a18.5 18.5 0 015.1-5.9"/><path d="M9.9 4.2A9.1 9.1 0 0112 5c7 0 11 7 11 7a18.5 18.5 0 01-2.2 3.2"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/><path d="M3 3l18 18"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 6 10-6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+<symbol id="i-switch" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 01-2-2 2 2 0 012-2h13v4"/><path d="M3 5v14a2 2 0 002 2h15V7"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-frame" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19c1-2.4 3-3.8 5.5-3.8s4.5 1.4 5.5 3.8"/></symbol>
+<symbol id="i-clicker" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="5"/><path d="M12 6v4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".8" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 20c1.4-3.4 4.3-5 8-5s6.6 1.6 8 5"/><path d="M19 8v6"/><path d="M16 11h6"/></symbol>
+</svg>
+
+<!-- ===================== AUTH ===================== -->
+<section id="authView" class="auth-wrap">
+  <div class="auth-shell">
+    <aside class="auth-art" aria-hidden="true">
+      <div class="auth-orbs"><span></span><span></span><span></span></div>
+      <div class="auth-brand">
+        <span class="brand-mark">K</span>
+        <div><b>KisChat</b><span>Твои люди. Твои правила.</span></div>
+      </div>
+      <ul class="auth-features">
+        <li><span class="feat-ico"><svg class="ic"><use href="#i-lock"/></svg></span><div><b>Личные переписки</b><span>Только ты и собеседник.</span></div></li>
+        <li><span class="feat-ico"><svg class="ic"><use href="#i-gift"/></svg></span><div><b>Подарки, опросы, реакции</b><span>Больше чем просто текст.</span></div></li>
+        <li><span class="feat-ico"><svg class="ic"><use href="#i-sparkles"/></svg></span><div><b>KisChat Plus</b><span>Цветные сообщения, рамки и теги.</span></div></li>
+      </ul>
+      <p class="auth-footnote">Сделано для своих · KisChat</p>
+    </aside>
+    <div class="auth">
+      <h1 class="logo">Kis<span>Chat</span></h1>
+      <p class="sub">Личные сообщения. Просто и по делу.</p>
+      <form id="authForm" class="form">
+        <div class="field">
+          <label for="email">Электронная почта</label>
+          <div class="input-wrap">
+            <svg class="ic input-ico"><use href="#i-mail"/></svg>
+            <input id="email" type="email" placeholder="name@example.com" autocomplete="email" required>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="password">Пароль</label><span class="field-hint">минимум 6 символов</span></div>
+          <div class="input-wrap">
+            <svg class="ic input-ico"><use href="#i-lock"/></svg>
+            <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" minlength="6" required>
+            <button type="button" id="passwordToggle" class="ghost-icon input-action" aria-label="Показать пароль" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg></button>
+          </div>
+        </div>
+        <button type="submit" id="submitAuth" class="btn-primary btn-lg">Войти</button>
+      </form>
+      <div class="switch"><span id="switchText">Нет аккаунта?</span> <button type="button" class="link" id="switchMode">Зарегистрироваться</button></div>
+      <div class="resend-row"><button type="button" id="resendEmail" class="link hidden">Отправить письмо подтверждения ещё раз</button></div>
+      <div id="authStatus" class="status" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== APP ===================== -->
+<section id="appView" class="app hidden">
+  <aside class="sidebar">
+    <header class="sidehead">
+      <div class="sidehead-top"><h1 class="logo">Kis<span>Chat</span></h1></div>
+      <div id="me" class="me"></div>
+    </header>
+
+    <div class="search">
+      <div class="search-box">
+        <svg class="ic search-ico"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Поиск по имени или @нику" autocomplete="off" aria-label="Поиск пользователей">
+      </div>
+    </div>
+
+    <div id="searchResultsBlock" class="results-block hidden">
+      <div class="caption"><span>Результаты поиска</span></div>
+      <div id="people" class="people results-list"><div class="search-help">Начни вводить имя или ник.</div></div>
+    </div>
+
+    <div class="caption chat-caption"><span>Мои чаты</span><button type="button" id="refreshChatsBtn" class="mini-icon" title="Обновить чаты" aria-label="Обновить чаты"><svg class="ic"><use href="#i-refresh"/></svg></button></div>
+    <div id="chatList" class="chat-list"><div class="search-help">Здесь появятся диалоги после первого сообщения.</div></div>
+
+    <div class="plus-card" id="plusCard" role="button" tabindex="0" title="Открыть KisChat Plus">
+      <div class="plus-title"><span>KisChat <span class="rainbow-text">PLUS</span></span><span id="ownPlusMark"></span></div>
+      <div id="plusStatus" class="plus-small">Проверяем подписку…</div>
+    </div>
+
+    <footer class="sidefoot">
+      <button type="button" id="favoritesOpen" class="side-action"><svg class="ic"><use href="#i-star"/></svg><span>Избранное</span></button>
+      <button type="button" id="openSettings" class="side-action"><svg class="ic"><use href="#i-settings"/></svg><span>Настройки</span></button>
+      <button id="logout" class="side-action danger" type="button"><svg class="ic"><use href="#i-logout"/></svg><span>Выйти</span></button>
+    </footer>
+  </aside>
+
+  <main class="chat">
+    <header class="chathead">
+      <button type="button" id="mobileBackToChats" class="mobile-back-btn" aria-label="Назад к списку чатов"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div id="chatAvatar" class="avatar">K</div>
+      <div class="chathead-copy">
+        <div class="chat-name-row"><b id="chatName">KisChat</b><span id="chatCustomTag" class="custom-tag-pill hidden"></span><span id="chatEmojiStatus" class="chat-emoji-status"></span><span id="chatPlusMark"></span></div>
+        <div id="chatHint" class="muted presence">Выбери собеседника</div>
+        <div id="typingHint" class="typing-hint" aria-live="polite"></div>
+      </div>
+      <button type="button" id="viewProfile" class="profile-header-btn hidden"><svg class="ic"><use href="#i-user"/></svg><span>Профиль</span></button>
+    </header>
+    <div id="messages" class="chatbody"><div class="empty"><span class="empty-emoji">🐈‍⬛</span><b>Начни переписку</b><span>Выбери пользователя слева или найди его через поиск.</span></div></div>
+    <button type="button" id="scrollBottomBtn" class="scroll-bottom-btn hidden" aria-label="Вниз"><svg class="ic"><use href="#i-arrow-down"/></svg></button>
+    <form id="composer" class="composer hidden">
+      <div id="sendFeeLabel" class="send-fee-label hidden" aria-live="polite"></div>
+      <div id="replyBar" class="reply-bar hidden">
+        <span class="reply-ico"><svg class="ic"><use href="#i-reply"/></svg></span>
+        <div class="reply-copy"><b id="replyTitle">Ответ на сообщение</b><span id="replyPreview"></span></div>
+        <button type="button" id="cancelReply" aria-label="Отменить ответ"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="composer-row">
+        <div class="attach-wrap">
+          <button type="button" id="attachTrigger" class="composer-icon" title="Вложения" aria-label="Вложения"><svg class="ic"><use href="#i-paperclip"/></svg></button>
+          <div id="attachmentMenu" class="attachment-menu hidden">
+            <button type="button" id="openImagePicker"><span class="att-ico att-img"><svg class="ic"><use href="#i-image"/></svg></span><span><b>Фото</b><small>PNG, JPG, WebP, GIF</small></span></button>
+            <button type="button" id="openVideoPicker"><span class="att-ico att-vid"><svg class="ic"><use href="#i-video"/></svg></span><span><b>Видео</b><small>MP4, WebM, MOV</small></span></button>
+            <button type="button" id="toggleVoiceRecord"><span class="att-ico att-aud"><svg class="ic"><use href="#i-mic"/></svg></span><span><b>Голосовое</b><small>Записать сообщение</small></span></button>
+            <button type="button" id="openPollCreator"><span class="att-ico att-poll"><svg class="ic"><use href="#i-poll"/></svg></span><span><b>Опрос</b><small>Спроси мнение</small></span></button>
+            <button type="button" id="openGiftShop"><span class="att-ico att-gift"><svg class="ic"><use href="#i-gift"/></svg></span><span><b>Подарок</b><small>3D-сюрприз</small></span></button>
+          </div>
+        </div>
+        <button type="button" id="styleTrigger" class="composer-icon" title="Стиль выделенного текста">Aa<span>＋</span></button>
+        <div class="input-shell"><textarea id="messageInput" maxlength="4000" placeholder="Написать сообщение…" autocomplete="off" rows="1" required></textarea></div>
+        <button type="submit" class="send-btn" title="Отправить" aria-label="Отправить"><span class="send-label">Отправить</span></button>
+      </div>
+      <div id="sendStatus" class="send-status" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+</section>
+
+<!-- ===================== SETTINGS ===================== -->
+<div id="settingsOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="settings-modal">
+    <header class="settings-head">
+      <div class="settings-head-copy"><h2 id="settingsTitle">Настройки</h2><p class="settings-subtitle">Профиль, оформление, монеты и аккаунт</p></div>
+      <div class="settings-head-actions">
+        <div class="settings-search"><svg class="ic"><use href="#i-search"/></svg><input id="settingsSearch" type="search" placeholder="Найти настройку…" autocomplete="off" aria-label="Поиск по настройкам"></div>
+        <button type="button" id="closeSettings" class="settings-close"><svg class="ic"><use href="#i-close"/></svg><span>Закрыть</span></button>
+      </div>
+    </header>
+    <div class="settings-body">
+      <nav id="settingsTabs" class="settings-tabs" aria-label="Разделы настроек"></nav>
+      <div class="settings-content" id="settingsContent">
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-user"/></svg></span>Профиль пользователя</h3>
+          <p class="settings-lead">Как тебя видят другие в чатах, поиске и публичном профиле.</p>
+          <div class="field">
+            <label for="displayNameInput">Имя профиля, которое видят другие</label>
+            <div class="inline-control"><input id="displayNameInput" maxlength="32" placeholder="Например, Тим"><button type="button" id="saveDisplayName">Изменить</button></div>
+            <div id="displayNameStatus" class="settings-status" role="status"></div>
+            <div class="settings-note">Отображается в профиле, чатах и списке пользователей. Уникальный @ник не изменится.</div>
+          </div>
+          <div class="field">
+            <label for="usernameInput">Уникальный ник (латиница, цифры и _)</label>
+            <div class="input-wrap"><svg class="ic input-ico"><use href="#i-user"/></svg><input id="usernameInput" maxlength="20" placeholder="например, kotik_bai"></div>
+          </div>
+          <div class="field">
+            <label for="profileDescriptionInput">Описание профиля (видно другим)</label>
+            <textarea id="profileDescriptionInput" maxlength="240" rows="3" placeholder="Расскажи немного о себе…"></textarea>
+            <div class="settings-note">До 240 символов. Не указывай личные данные: адрес, телефон и т. п.</div>
+          </div>
+          <div class="field">
+            <label for="emojiStatusInput">Эмодзи-статус около ника</label>
+            <div class="emoji-status-row"><input id="emojiStatusInput" class="emoji-status-input" maxlength="16" placeholder="🐈‍⬛✨"><button type="button" id="saveEmojiStatus">Сохранить статус</button></div>
+            <div class="settings-note">Один или несколько эмодзи рядом с именем.</div>
+            <div id="emojiStatusResult" class="settings-status" role="status"></div>
+          </div>
+          <label class="email-visibility switch-line"><input id="showEmailToggle" type="checkbox"><span class="switch-ui"></span><span><b>Показывать почту в публичном профиле</b><small>По умолчанию почта скрыта.</small></span></label>
+          <div class="section-actions"><button type="button" id="saveProfile" class="btn-primary">Сохранить профиль</button></div>
+          <div id="profileStatus" class="settings-status" role="status"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-image"/></svg></span>Аватар</h3>
+          <p class="settings-lead">Загрузи изображение — оно появится в чатах и профиле.</p>
+          <div class="avatar-settings-row">
+            <div id="avatarPreview" class="avatar avatar-preview">?</div>
+            <div class="avatar-settings-controls">
+              <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              <div class="row-actions"><button type="button" id="uploadAvatar"><svg class="ic"><use href="#i-upload"/></svg><span>Загрузить аватар</span></button><button type="button" id="removeAvatar" class="subtle-btn">Убрать</button></div>
+              <div class="settings-note">PNG, JPG, WebP или GIF, максимум 2 МБ.</div>
+            </div>
+          </div>
+          <div id="avatarStatus" class="settings-status" role="status"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-coin"/></svg></span>KisCoins</h3>
+          <p class="settings-lead">Внутренняя валюта KisChat: платные сообщения, рамки, теги и подарки.</p>
+          <div class="coin-hero"><span class="coin-hero-ico">🪙</span><div><span class="coin-hero-label">Баланс</span><div class="coin-balance"><span id="coinBalance">0</span> <small>KisCoins</small></div></div></div>
+          <div class="settings-note">Монеты тратятся на сообщения пользователям с платным входящим и на рамки аватара. Оплата сообщений сгорает и не переводится получателю.</div>
+          <div class="field">
+            <label for="messageFeeInput">Цена входящего сообщения · Plus</label>
+            <div class="inline-control"><input id="messageFeeInput" type="number" min="0" max="1000" value="0"><button type="button" id="saveMessageFee">Сохранить цену</button></div>
+            <div class="settings-note" id="feePlusNote">Установка платных сообщений доступна с активным KisChat Plus. Отключить цену можно и без Plus.</div>
+            <div id="feeStatus" class="settings-status" role="status"></div>
+          </div>
+          <div class="field">
+            <label for="whitelistUsername">Белый список — ник без оплаты</label>
+            <div class="inline-control"><input id="whitelistUsername" placeholder="Например, kotik_bai"><button type="button" id="addWhitelist">Добавить</button></div>
+            <div id="whitelistList" class="whitelist-list"></div>
+            <div id="whitelistStatus" class="settings-status" role="status"></div>
+          </div>
+          <div class="field">
+            <b class="field-title">История KisCoins</b>
+            <div id="coinLedger" class="ledger-list settings-note">Загрузка…</div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-frame"/></svg></span>Рамки аватара · Plus</h3>
+          <p class="settings-lead">Купить и использовать рамки можно с активным Plus. Оплата — KisCoins.</p>
+          <div id="frameGrid" class="frame-grid">Загрузка рамок…</div>
+          <div id="frameStatus" class="settings-status" role="status"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico rainbow-ico"><svg class="ic"><use href="#i-sparkles"/></svg></span>KisChat <span class="rainbow-text">PLUS</span></h3>
+          <p class="settings-lead" id="plusSettingsSummary">Подписка по одноразовому ключу. Автоматических списаний нет.</p>
+          <div class="plus-key-row"><div class="input-wrap"><svg class="ic input-ico"><use href="#i-key"/></svg><input id="plusKeyInput" maxlength="64" placeholder="KISPLUS-…"></div><button type="button" id="activateKey">Активировать</button></div>
+          <button type="button" id="cancelPlusButton" class="cancel-plus hidden">Отменить Plus сейчас</button>
+          <div id="plusActionStatus" class="settings-status" role="status"></div>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-snow"/></svg></span>Зимнее оформление</h3>
+          <p class="settings-lead">Праздничные детали интерфейса — по желанию.</p>
+          <label class="email-visibility switch-line"><input id="kisWinterSnowToggle" type="checkbox"><span class="switch-ui"></span><span><b>Показывать падающий снег</b><small>Лёгкая анимация снежинок поверх окна.</small></span></label>
+          <label class="email-visibility switch-line"><input id="kisReleaseNotesToggle" type="checkbox"><span class="switch-ui"></span><span><b>Показывать список изменений после обновления</b><small>Окно «Что нового» при следующем входе.</small></span></label>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-bell"/></svg></span>Уведомления</h3>
+          <p class="settings-lead">Звук и браузерные уведомления о новых сообщениях, когда чат не открыт.</p>
+          <div class="notification-help">Для браузерных уведомлений разреши их в запросе браузера. Звук работает, пока KisChat открыт.</div>
+          <div class="section-actions"><button type="button" id="enableNotifications"><svg class="ic"><use href="#i-bell"/></svg><span>Включить уведомления</span></button></div>
+          <div id="notificationStatus" class="settings-status" role="status">Пока не настроены.</div>
+        </section>
+
+        <section class="settings-section">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-switch"/></svg></span>Аккаунт и сессии</h3>
+          <div class="account-email-box"><svg class="ic"><use href="#i-mail"/></svg><div class="settings-note" id="accountEmail"></div></div>
+          <div class="settings-note">Почта и пароль меняются на стороне Supabase. Здесь можно быстро переключаться между сохранёнными аккаунтами.</div>
+          <div class="account-manager">
+            <div class="account-manager-head"><b>Сохранённые аккаунты</b><span id="accountCount" class="account-manager-count">0 из 2</span></div>
+            <div class="settings-note">Аккаунты сохраняются только в этом браузере. Пароли не сохраняются — переключение использует отдельные сессии Supabase.</div>
+            <div id="savedAccountsList"></div>
+            <button type="button" id="addAccountToggle" class="subtle-btn">＋ Добавить аккаунт</button>
+            <div id="addAccountForm" class="account-form hidden">
+              <b>Войти в другой аккаунт</b>
+              <input id="addAccountEmail" type="email" placeholder="Почта другого аккаунта" autocomplete="email">
+              <input id="addAccountPassword" type="password" placeholder="Пароль" autocomplete="current-password">
+              <div class="account-form-actions"><button type="button" id="confirmAddAccount">Добавить и переключиться</button><button type="button" id="cancelAddAccount" class="subtle-btn">Отмена</button></div>
+              <div id="accountStatus" class="account-status" role="status"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section" id="ownerSection">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-crown"/></svg></span>Панель владельца</h3>
+          <p class="settings-lead">Ключи Plus, выдача KisCoins и верификация. Раздел виден только владельцу.</p>
+          <div id="ownerTools" class="owner-box hidden">
+            <div class="owner-block">
+              <b class="field-title"><svg class="ic"><use href="#i-key"/></svg> Выпуск ключей Plus</b>
+              <div class="plus-actions">
+                <input id="keyDays" type="number" min="1" max="3650" value="30" placeholder="Срок в днях">
+                <button type="button" id="createKey">Создать ключ</button>
+                <div id="createdKey" class="key-output hidden"></div>
+                <button type="button" id="copyKey" class="subtle-btn hidden">Скопировать ключ</button>
+              </div>
+            </div>
+            <div class="admin-coin-tools">
+              <b class="field-title"><svg class="ic"><use href="#i-coin"/></svg> Выдать KisCoins</b>
+              <div class="grid-2"><input id="adminCoinUsername" placeholder="Ник получателя"><input id="adminCoinAmount" type="number" min="1" max="1000000" value="100" placeholder="Количество"></div>
+              <div class="row-actions"><button type="button" id="adminGrantCoins">Выдать пользователю</button><button type="button" id="adminGrantSelf" class="subtle-btn">Выдать себе</button></div>
+              <div class="settings-note">Для выдачи себе отдельный ник вводить не нужно.</div>
+              <div id="adminCoinStatus" class="plus-status" role="status"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PUBLIC PROFILE ===================== -->
+<div id="publicProfileOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="publicProfileTitle">
+  <div class="profile-modal">
+    <h2 id="publicProfileTitle" class="sr-only">Профиль</h2>
+    <div class="profile-cover">
+      <button type="button" id="closePublicProfile" class="profile-close" aria-label="Закрыть профиль"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="public-profile-main">
+      <div id="publicProfileAvatar" class="avatar public-profile-avatar">?</div>
+      <div class="public-profile-copy">
+        <div class="public-profile-name"><b id="publicProfileName">Пользователь</b><span id="publicProfileEmoji" class="chat-emoji-status"></span><span id="publicProfilePlus" class="plus-mark"></span></div>
+        <div id="publicProfileUsername" class="muted">@username</div>
+        <div id="publicProfileTag" class="custom-tag-pill hidden"></div>
+      </div>
+    </div>
+    <div class="public-profile-fields">
+      <div class="public-profile-field"><b>Имя</b><span id="publicProfileDisplayName">—</span></div>
+      <div class="public-profile-field"><b>Ник</b><span id="publicProfileHandle">—</span></div>
+      <div class="public-profile-field" id="publicProfileDescriptionRow" style="display:none"><b>О себе</b><span id="publicProfileDescription" style="white-space:pre-wrap;overflow-wrap:anywhere"></span></div>
+    </div>
+    <div id="publicProfileEmailRow" class="public-profile-field hidden"><b>Почта</b><span id="publicProfileEmail"></span></div>
+    <div class="profile-balance"><span><svg class="ic"><use href="#i-coin"/></svg> Баланс KisCoins</span><strong id="publicProfileBalance">0 🪙</strong></div>
+    <button type="button" id="profileTransferCoins" class="btn-primary hidden"><svg class="ic"><use href="#i-send"/></svg><span>Перевести KisCoins</span></button>
+    <div id="publicProfilePrivateEmail" class="profile-private-note hidden"><svg class="ic"><use href="#i-lock"/></svg><span>Пользователь не разрешил показывать электронную почту.</span></div>
+    <section class="settings-section profile-gifts-section">
+      <h3><span class="sec-ico"><svg class="ic"><use href="#i-gift"/></svg></span>Полученные подарки</h3>
+      <div id="publicProfileGiftHistory" class="gift-history"><div class="settings-note">Загрузка подарков…</div></div>
+    </section>
+  </div>
+</div>
+
+<!-- ===================== PAID SEND ===================== -->
+<div id="paidSendOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="paidSendTitle">
+  <div class="paid-send-modal">
+    <div class="paid-send-coin">🪙</div>
+    <h2 id="paidSendTitle">Платное сообщение</h2>
+    <p id="paidSendDescription">Отправить 1 сообщение за 0 KisCoins?</p>
+    <div id="paidSendBalance" class="paid-send-balance"></div>
+    <div class="paid-send-actions"><button type="button" id="paidSendConfirm">Отправить</button><button type="button" id="paidSendCancel" class="secondary">Отмена</button></div>
+  </div>
+</div>
+
+<!-- ===================== PLUS UPSELL ===================== -->
+<div id="plusUpsellOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="plusUpsellTitle">
+  <div class="upsell-modal">
+    <div class="upsell-hero">🌈</div>
+    <h2 id="plusUpsellTitle">Это возможность KisChat Plus</h2>
+    <p>Цвет текста, радужные фрагменты и собственные градиенты доступны с активным Plus.</p>
+    <ul class="upsell-list"><li>Цветные и радужные сообщения</li><li>Рамки аватара</li><li>Платные входящие сообщения</li><li>Третий сохранённый аккаунт</li></ul>
+    <div class="upsell-actions"><button type="button" id="upsellOpenSettings">Ввести ключ Plus</button><button type="button" id="upsellClose" class="secondary">Понятно</button></div>
+  </div>
+</div>
+
+<!-- ===================== STYLE MENU ===================== -->
+<div id="styleMenu" class="style-menu hidden" role="dialog" aria-label="Стиль текста">
+  <div class="style-menu-head"><span class="style-menu-title">Стиль текста</span><span class="plus-chip">PLUS</span></div>
+  <button type="button" id="applyRainbow" class="rainbow-btn">🌈 Радужный градиент</button>
+  <div class="style-row"><label for="solidColor">Любой цвет</label><input id="solidColor" type="color" value="#ff4fd8"></div>
+  <button type="button" id="applySolid" class="secondary">Применить цвет</button>
+  <div class="style-row"><label>Свой градиент</label><span class="grad-inputs"><input id="gradientA" type="color" value="#ff4fd8" aria-label="Цвет 1"><input id="gradientB" type="color" value="#6d5cff" aria-label="Цвет 2"></span></div>
+  <button type="button" id="applyGradient" class="secondary">Применить градиент</button>
+  <button type="button" id="clearRangeStyle" class="secondary danger-text">Убрать стиль с выделения</button>
+  <div id="styleHint" class="plus-note">Выдели фрагмент сообщения, затем нажми правой кнопкой мыши или Aa＋.</div>
+</div>
+
+<!-- ===================== COIN TRANSFER ===================== -->
+<div id="coinTransferOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="coinTransferTitle">
+  <div class="paid-send-modal">
+    <div class="paid-send-coin">💸</div>
+    <h2 id="coinTransferTitle">Перевод KisCoins</h2>
+    <p id="coinTransferTargetName">Пользователь</p>
+    <label for="coinTransferAmount" class="field-label">Количество KisCoins</label>
+    <input id="coinTransferAmount" type="number" min="1" max="1000000" value="100">
+    <div id="coinTransferStatus" class="settings-status"></div>
+    <div class="modal-actions"><button type="button" id="coinTransferConfirm">Перевести</button><button type="button" id="coinTransferCancel" class="secondary">Отмена</button></div>
+  </div>
+</div>
+
+<!-- ===================== POLL ===================== -->
+<div id="pollOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pollTitle">
+  <div class="settings-modal compact-modal">
+    <div class="settings-head"><div class="settings-head-copy"><h2 id="pollTitle">📊 Создать опрос</h2><p class="settings-subtitle">Вопрос и от 2 до 6 вариантов ответа</p></div><button type="button" id="pollClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg></button></div>
+    <div class="compact-body">
+      <label for="pollQuestion" class="field-label">Вопрос</label>
+      <input id="pollQuestion" maxlength="300" placeholder="О чём спросим?">
+      <div id="pollOptionsInput" class="poll-options"><label class="field-label">Варианты ответа</label><input class="poll-option-input" maxlength="100" placeholder="Вариант 1"><input class="poll-option-input" maxlength="100" placeholder="Вариант 2"></div>
+      <button type="button" id="pollAddOption" class="subtle-btn"><svg class="ic"><use href="#i-plus"/></svg><span>Добавить вариант</span></button>
+      <div id="pollStatus" class="settings-status"></div>
+      <div class="modal-actions"><button type="button" id="pollSend">Отправить опрос</button><button type="button" id="pollCancel" class="secondary">Отмена</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GIFTS ===================== -->
+<div id="giftOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+  <div class="settings-modal compact-modal">
+    <div class="settings-head"><div class="settings-head-copy"><h2 id="giftTitle">🎁 Подарки</h2><p class="settings-subtitle">Оплата KisCoins · монеты списываются у отправителя</p></div><button type="button" id="giftClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg></button></div>
+    <div class="compact-body">
+      <div class="settings-note">🎁 Все подарки — интерактивные 3D-модели: вращай мышкой или пальцем. Подарок оплачивается KisCoins и не переводится получателю.</div>
+      <div id="giftGrid" class="gift-grid">Загрузка подарков…</div>
+      <div id="giftStatus" class="settings-status"></div>
+    </div>
+  </div>
+</div>
+
+<div id="systemNotice" class="system-notice hidden" role="status" aria-live="polite"><div class="system-notice-card"><span class="system-notice-icon">✦</span><span id="systemNoticeText">Системное уведомление</span></div></div>
+<canvas id="confettiLayer" class="confetti-layer" aria-hidden="true"></canvas>
+
+<script>
+const SUPABASE_PROJECT_URL="https://mwmtpuevuicmplspjscv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YiogyQuhKGHdwDC9E_4erw_rnTt8e0v";
+const OWNER_EMAIL="kotikbai@timophei.ru";
+const RAINBOW=["#ff315d","#ff9b2f","#fff044","#43dc76","#35bcff","#a76aff","#ff5acc"];
+const AVATAR_FRAME_CLASS={"neon-violet":"avatar-frame-neon","gold-ring":"avatar-frame-gold","rainbow-glow":"avatar-frame-rainbow"};
+let db=null,dbPromise=null,user=null,myProfile=null,selected=null,active=null,channel=null,inboxChannel=null,signup=false,peopleCache=[],chatRows=[],plusActive=false,plusExpires=null,draftRanges=[],savedSelection=null,lastCreatedKey="",searchTimer=null,searchToken=0,audioContext=null,notificationRegistration=null,notificationMessageHandlerAdded=false,replyTarget=null,messageCache=new Map(),presenceTimer=null,presenceBusy=false,systemNoticeTimer=null,confettiFrame=null;
+const celebratedGrantMessages=new Set();
+let sendStatusTimer=null,sendInProgress=false,paidSendDecision=null,currentComposerFee=0;
+function setSendStatus(message,kind=""){
+ const node=$("sendStatus");if(!node)return;
+ node.textContent=message||"";node.className="send-status"+(kind?" "+kind:"");
+ clearTimeout(sendStatusTimer);
+ if(kind==="success"&&message)sendStatusTimer=setTimeout(()=>{if(node.textContent===message)node.textContent="";},3500);
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const initial=s=>(s||"?").trim()[0].toUpperCase();
+function authStatus(s){$("authStatus").textContent=s}
+function plusMessage(s){$("plusActionStatus").textContent=s}
+function toCodePointIndex(str,utf16Index){return Array.from(str.slice(0,utf16Index)).length}
+function showStatus(s){plusMessage(s);}
+async function loadSupabaseLibrary(){
+ if(window.supabase&&typeof window.supabase.createClient==="function")return;
+ const sources=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"];
+ let lastError=null;
+ for(const src of sources){try{await new Promise((resolve,reject)=>{const script=document.createElement("script"),timer=setTimeout(()=>{script.remove();reject(new Error("Тайм-аут загрузки библиотеки"));},12000);script.onload=()=>{clearTimeout(timer);window.supabase?.createClient?resolve():reject(new Error("Библиотека загрузилась без createClient"));};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error("Не удалось загрузить "+src));};script.src=src;document.head.appendChild(script);});return;}catch(e){lastError=e;}}
+ throw new Error("Не удалось загрузить библиотеку Supabase. Проверь интернет. "+(lastError?.message||""));
+}
+async function ensureDb(){if(db)return db;if(!dbPromise)dbPromise=loadSupabaseLibrary().then(()=>{db=window.supabase.createClient(SUPABASE_PROJECT_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return db;}).catch(e=>{dbPromise=null;throw e;});return dbPromise;}
+const SAVED_ACCOUNTS_KEY="kischat.savedAccounts.v1";
+const ACTIVE_ACCOUNT_KEY="kischat.activeAccount.v1";
+function readSavedAccounts(){try{const rows=JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY)||"[]");return Array.isArray(rows)?rows.filter(x=>x&&typeof x.id==="string"):[];}catch{return [];}}
+function writeSavedAccounts(rows){localStorage.setItem(SAVED_ACCOUNTS_KEY,JSON.stringify(rows));}
+function accountStorageKey(userId){return "kischat.auth."+String(userId)+".v1";}
+function makeScopedClient(userId){return window.supabase.createClient(SUPABASE_PROJECT_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:accountStorageKey(userId),persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});}
+function makeTemporaryClient(){return window.supabase.createClient(SUPABASE_PROJECT_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:"kischat.temp."+crypto.randomUUID(),persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});}
+function saveAccountRecord(authUser,hasPlus=plusActive,expires=plusExpires){if(!authUser?.id)return;const rows=readSavedAccounts();const item={id:authUser.id,email:authUser.email||"Аккаунт",plusActive:!!hasPlus,plusExpires:expires||null,addedAt:new Date().toISOString()};const at=rows.findIndex(x=>x.id===item.id);if(at>=0)rows[at]={...rows[at],...item};else rows.push(item);writeSavedAccounts(rows);localStorage.setItem(ACTIVE_ACCOUNT_KEY,item.id);renderAccountManager();}
+function accountLimit(){const plusSaved=readSavedAccounts().some(x=>x.plusActive&&(!x.plusExpires||Date.parse(x.plusExpires)>Date.now()));return plusActive||plusSaved?3:2;}
+function renderAccountManager(){const list=$("savedAccountsList"),count=$("accountCount"),add=$("addAccountToggle");if(!list||!count||!add)return;const rows=readSavedAccounts(),limit=accountLimit();count.textContent=rows.length+" из "+limit+(limit===3?" · Plus":" · без Plus");list.replaceChildren();if(!rows.length){const empty=document.createElement("div");empty.className="settings-note";empty.textContent="Сохранённых аккаунтов пока нет.";list.append(empty);}rows.forEach(row=>{const activeId=localStorage.getItem(ACTIVE_ACCOUNT_KEY);const isCurrent=row.id===user?.id||row.id===activeId;const card=document.createElement("div");card.className="saved-account"+(isCurrent?" saved-account-active":"");const copy=document.createElement("div");copy.className="saved-account-copy";const name=document.createElement("b");name.textContent=row.email||"Аккаунт";const hint=document.createElement("small");hint.textContent=isCurrent?"Сейчас открыт":row.plusActive?"KisChat Plus · сохранён":"Сохранённый аккаунт";copy.append(name,hint);const actions=document.createElement("div");actions.className="saved-account-actions";if(!isCurrent){const use=document.createElement("button");use.type="button";use.textContent="Переключить";use.onclick=()=>switchSavedAccount(row.id);actions.append(use);const remove=document.createElement("button");remove.type="button";remove.className="subtle-btn";remove.textContent="Убрать";remove.onclick=()=>removeSavedAccount(row.id);actions.append(remove);}else{const badge=document.createElement("small");badge.textContent="✓";badge.style.color="#9bd7a8";actions.append(badge);}card.append(copy,actions);list.append(card);});const canAdd=rows.length<limit;add.disabled=!canAdd;add.textContent=canAdd?"＋ Добавить аккаунт":(limit===3?"Достигнут лимит · 3 аккаунта":"Нужен Plus для третьего аккаунта");}
+async function stopAccountRuntime(){const old=db;if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}try{hideStyleMenu();closeSettings();clearReplyTarget();}catch{}if(old&&channel){try{await old.removeChannel(channel);}catch{}}if(old&&inboxChannel){try{await old.removeChannel(inboxChannel);}catch{}}channel=null;inboxChannel=null;selected=null;active=null;peopleCache=[];chatRows=[];messageCache=new Map();}
+async function attachSessionToAccount(session){if(!session?.user?.id||!session.access_token||!session.refresh_token)throw new Error("Не удалось получить сессию аккаунта.");const old=db;const scoped=makeScopedClient(session.user.id);const stored=await scoped.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});if(stored.error)throw stored.error;db=scoped;dbPromise=Promise.resolve(scoped);user=stored.data.user||session.user;saveAccountRecord(user,false,null);if(old&&old!==scoped){try{await old.auth.signOut({scope:"local"});}catch{}}return scoped;}
+async function switchSavedAccount(userId){const status=$("accountStatus");if(status)status.textContent="Переключаем аккаунт…";try{const record=readSavedAccounts().find(x=>x.id===userId);if(!record)throw new Error("Аккаунт не найден в списке.");const next=makeScopedClient(userId);let result=await next.auth.getSession();if(result.error)throw result.error;let session=result.data.session;if(!session||!session.refresh_token){const refreshed=await next.auth.refreshSession();if(refreshed.error||!refreshed.data.session)throw new Error("Сессия истекла. Убери этот аккаунт из списка и войди снова.");session=refreshed.data.session;}await stopAccountRuntime();db=next;dbPromise=Promise.resolve(next);user=session.user;localStorage.setItem(ACTIVE_ACCOUNT_KEY,userId);await start();renderAccountManager();}catch(e){if(status)status.textContent=e.message||"Не удалось переключить аккаунт.";else authStatus(e.message||"Не удалось переключить аккаунт.");}}
+async function removeSavedAccount(userId){if(userId===user?.id){const status=$("accountStatus");if(status)status.textContent="Сначала переключись на другой аккаунт.";return;}try{const client=makeScopedClient(userId);await client.auth.signOut({scope:"local"});writeSavedAccounts(readSavedAccounts().filter(x=>x.id!==userId));renderAccountManager();}catch(e){const status=$("accountStatus");if(status)status.textContent=e.message||"Не удалось убрать аккаунт.";}}
+async function addAndSwitchAccount(){const status=$("accountStatus"),button=$("confirmAddAccount");const email=$("addAccountEmail").value.trim(),password=$("addAccountPassword").value;if(!email||!password){status.textContent="Введи почту и пароль второго аккаунта.";return;}const rows=readSavedAccounts();if(rows.length>=accountLimit()){status.textContent=plusActive?"Уже сохранено 3 аккаунта.":"Без Plus можно сохранить 2 аккаунта. Активируй Plus для третьего.";return;}button.disabled=true;status.textContent="Входим во второй аккаунт…";let temp=null;try{temp=makeTemporaryClient();const signed=await temp.auth.signInWithPassword({email,password});if(signed.error)throw signed.error;const targetUser=signed.data.user,session=signed.data.session;if(rows.some(x=>x.id===targetUser.id)){await temp.auth.signOut({scope:"local"});status.textContent="Этот аккаунт уже сохранён. Переключаюсь на него…";await switchSavedAccount(targetUser.id);return;}const next=makeScopedClient(targetUser.id);const saved=await next.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});if(saved.error)throw saved.error;await temp.auth.signOut({scope:"local"});saveAccountRecord(saved.data.user||targetUser,false,null);await stopAccountRuntime();db=next;dbPromise=Promise.resolve(next);user=saved.data.user||targetUser;localStorage.setItem(ACTIVE_ACCOUNT_KEY,user.id);$("addAccountEmail").value="";$("addAccountPassword").value="";$("addAccountForm").classList.add("hidden");await start();renderAccountManager();}catch(e){status.textContent=e.message||"Не удалось добавить аккаунт.";}finally{button.disabled=false;if(temp){try{await temp.auth.signOut({scope:"local"});}catch{}}}}
+async function restoreAccountSession(){
+ await loadSupabaseLibrary();
+ const rows=readSavedAccounts();
+ const activeId=localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+ const activeRecord=rows.find(x=>x.id===activeId);
+ if(activeRecord){
+  try{
+   const client=makeScopedClient(activeRecord.id);
+   const got=await client.auth.getSession();
+   if(got.error)throw got.error;
+   let session=got.data.session;
+   if(session&&session.expires_at&&session.expires_at*1000<Date.now()+60000){
+    const refreshed=await client.auth.refreshSession();
+    if(!refreshed.error&&refreshed.data.session)session=refreshed.data.session;
+   }
+   if(session){db=client;dbPromise=Promise.resolve(client);user=session.user;return session;}
+  }catch(e){console.warn("Не удалось восстановить активный аккаунт",e);}
+ }
+ await ensureDb();
+ const legacy=await db.auth.getSession();
+ if(legacy.error)throw legacy.error;
+ if(legacy.data.session){const session=legacy.data.session;await attachSessionToAccount(session);return session;}
+ return null;
+}
+
+function showError(e){$("messages").innerHTML='<div class="empty">Ошибка: '+esc(e.message||e)+'</div>';}
+function plusBadge(active){return active?'<span class="plus-mark" aria-label="KisChat Plus">＋</span>':''}
+function syncPlusFeeGate(){const input=$("messageFeeInput"),button=$("saveMessageFee"),note=$("feePlusNote");if(!input||!button)return;note.textContent=plusActive?"Можно установить цену от 1 до 1000 KisCoins. Оплата с отправителя будет сгорать.":"Установка платных сообщений доступна с активным KisChat Plus. Отключить уже установленную цену можно и без Plus.";button.textContent=plusActive?"Сохранить цену":"Сохранить / отключить цену";}
+async function refreshPlus(){let r=await db.rpc("get_kisplus_status");if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;plusActive=!!row?.active;plusExpires=row?.expires_at||null;$('plusStatus').innerHTML=plusActive?'Подписка активна до <b>'+new Date(plusExpires).toLocaleString('ru-RU')+'</b>. Доступны цветные сообщения.':'Базовый аккаунт. Подписка Plus активируется одноразовым ключом.';$('ownPlusMark').innerHTML=plusBadge(plusActive);$('cancelPlusButton').classList.toggle("hidden",!plusActive);$('plusSettingsSummary').textContent=plusActive?"Plus активен до "+new Date(plusExpires).toLocaleString("ru-RU")+". Автоматических списаний нет; отмена отключит доступ сразу.":"Подписка по одноразовому ключу. Автоматических списаний нет.";syncPlusFeeGate();}
+async function loadBadges(rows){if(!rows.length)return rows;const ids=rows.map(p=>p.id);const r=await db.rpc("get_kisplus_badges",{p_user_ids:ids});if(r.error){console.warn("Не удалось получить Plus-бейджи",r.error);return rows;}const map=new Map((r.data||[]).map(x=>[x.user_id,!!x.active]));return rows.map(p=>({...p,kisplus_active:map.get(p.id)||false}));}
+async function start(){
+ const profile=await db.from("profiles").select("id,username,display_name,avatar_url,avatar_frame_id,show_email,emoji_status,custom_tag,is_verified,tag_verified,tag_color,profile_status").eq("id",user.id).maybeSingle();
+ if(profile.error)throw profile.error;
+ myProfile=profile.data||{id:user.id,username:"",display_name:(user.email||"Пользователь").split("@")[0],show_email:false};
+ try{await db.rpc("touch_kischat_presence");}catch(e){console.warn("Не удалось обновить статус присутствия:",e.message||e);}
+ if(presenceTimer)clearInterval(presenceTimer);
+ presenceTimer=setInterval(refreshPresence,45000);
+ $("authView").classList.add("hidden");$("appView").classList.remove("hidden");
+ updateMyProfileDisplay();
+ $("displayNameInput").value=myProfile.display_name||"";$("usernameInput").value=myProfile.username||"";$("profileDescriptionInput").value=myProfile.profile_status||"";$("emojiStatusInput").value=myProfile.emoji_status||"";$("showEmailToggle").checked=!!myProfile.show_email;$("accountEmail").textContent="Вошёл как: "+(user.email||"");
+ $("ownerTools").classList.toggle("hidden",(user.email||"").toLowerCase()!==OWNER_EMAIL.toLowerCase());
+ try{await refreshPlus();updateMyProfileDisplay();saveAccountRecord(user,plusActive,plusExpires);}catch(e){$("plusStatus").textContent="Не удалось проверить Plus: "+e.message;saveAccountRecord(user,false,null);}
+ renderAccountManager();
+ try{await refreshEconomyUI();}catch(e){console.warn("KisCoins:",e.message||e);}
+ peopleCache=[];chatRows=[];selected=null;active=null;$ ("search").value="";renderPeople([]);renderChatWelcome();await refreshChatList();await subscribeInbox();if("Notification" in window&&Notification.permission==="granted"){registerBrowserNotifications();$("notificationStatus").textContent="Уведомления уже разрешены браузером.";$ ("enableNotifications").textContent="Уведомления включены";}else if("Notification" in window&&Notification.permission==="denied")$("notificationStatus").textContent="Уведомления запрещены в настройках браузера.";
+}
+function formatPresence(lastSeenAt){
+ if(!lastSeenAt)return "статус неизвестен";
+ const elapsed=Math.max(0,Date.now()-new Date(lastSeenAt).getTime());
+ if(!Number.isFinite(elapsed))return "статус неизвестен";
+ if(elapsed<120000)return "в сети";
+ const mins=Math.floor(elapsed/60000);
+ if(mins<60)return "был(а) "+Math.max(1,mins)+" мин. назад";
+ const hours=Math.floor(mins/60);
+ if(hours<24)return "был(а) "+hours+" ч. назад";
+ const days=Math.floor(hours/24);
+ return "был(а) "+days+" дн. назад";
+}
+function setPresenceText(node,lastSeenAt){if(!node)return;const online=!!lastSeenAt&&(Date.now()-new Date(lastSeenAt).getTime())<120000;node.textContent=formatPresence(lastSeenAt);node.classList.toggle("online",online);}
+async function refreshActivePresence(){
+ if(!active||!selected)return;
+ try{const r=await db.rpc("get_kischat_user_presence",{p_user_id:selected.id});if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;if(row?.last_seen_at){selected.last_seen_at=row.last_seen_at;setPresenceText($("chatHint"),row.last_seen_at);}else{$("chatHint").textContent="Личный диалог";}}catch(e){console.warn("Не удалось обновить статус собеседника:",e.message||e);}
+}
+async function refreshPresence(){
+ if(!user||!db||presenceBusy)return;presenceBusy=true;
+ try{await db.rpc("touch_kischat_presence");await refreshChatList();if(active)await refreshActivePresence();}
+ catch(e){console.warn("Обновление присутствия:",e.message||e);}finally{presenceBusy=false;}
+}
+function renderAvatar(node,profile,sizeClass=""){if(!node)return;const name=profile?.display_name||profile?.username||"Пользователь";node.className="avatar "+sizeClass;const frame=profile?.avatar_frame_id;const frameClass=frame&&((profile.id===user?.id)?plusActive:true)?AVATAR_FRAME_CLASS[frame]:null;if(frameClass)node.classList.add(frameClass);node.replaceChildren();if(profile?.avatar_url){const img=document.createElement("img");img.src=profile.avatar_url;img.alt="Аватар "+name;img.loading="lazy";node.append(img);}else node.textContent=initial(name);}
+async function openPublicProfile(userId){
+ if(!userId)return;
+ const overlay=$("publicProfileOverlay");overlay.classList.remove("hidden");$("publicProfileName").textContent="Загружаем профиль…";$("publicProfileUsername").textContent="";$("publicProfileDisplayName").textContent="—";$("publicProfileHandle").textContent="—";$("publicProfileEmailRow").classList.add("hidden");$("publicProfilePrivateEmail").classList.add("hidden");$("publicProfilePlus").textContent="";
+ try{const r=await db.rpc("get_kischat_public_profile",{p_user_id:userId});if(r.error)throw r.error;const p=Array.isArray(r.data)?r.data[0]:r.data;if(!p)throw new Error("Профиль не найден.");try{const descriptionResult=await db.rpc("get_kischat_profile_description",{p_user_id:userId});if(!descriptionResult.error)p.profile_status=descriptionResult.data||"";}catch(descriptionError){console.warn("Не удалось загрузить описание профиля:",descriptionError.message||descriptionError);}$("publicProfileName").textContent=p.display_name||p.username||"Пользователь";$("publicProfileUsername").textContent=p.username?"@"+p.username:"Пользователь KisChat";$("publicProfileDisplayName").textContent=p.display_name||"Не указано";$("publicProfileHandle").textContent=p.username?"@"+p.username:"Не указан";const desc=String(p.profile_status||"").trim();$("publicProfileDescription").textContent=desc;$("publicProfileDescriptionRow").style.display=desc?"grid":"none";$("publicProfilePlus").textContent=p.kisplus_active?"＋":"";renderAvatar($("publicProfileAvatar"),{...p,id:p.user_id});if(p.email){$("publicProfileEmail").textContent=p.email;$("publicProfileEmailRow").classList.remove("hidden");}else if(userId!==user.id){$("publicProfilePrivateEmail").classList.remove("hidden");}}
+ catch(e){$("publicProfileName").textContent="Не удалось открыть профиль";$("publicProfileUsername").textContent=e.message||"Попробуй ещё раз.";}
+}
+function closePublicProfile(){$("publicProfileOverlay").classList.add("hidden");}
+$("closePublicProfile").onclick=closePublicProfile;
+$("publicProfileOverlay").addEventListener("click",e=>{if(e.target===$("publicProfileOverlay"))closePublicProfile();});
+$("viewProfile").onclick=()=>{if(selected)openPublicProfile(selected.id);};
+
+function updateMyProfileDisplay(){const name=myProfile?.display_name||myProfile?.username||"Пользователь";const handle=myProfile?.username?"@"+myProfile.username:(user?.email||"");$("me").innerHTML='<span id="myAvatar" class="avatar"></span><span class="me-copy"><span class="me-name">'+esc(name)+plusBadge(plusActive)+'</span><span class="me-handle">'+esc(handle)+'</span></span>';renderAvatar($("myAvatar"),{...myProfile,id:user.id},"avatar-mini");}
+function renderChatWelcome(){$("viewProfile").classList.add("hidden");$("chatName").textContent="KisChat";$("chatPlusMark").innerHTML="";renderAvatar($("chatAvatar"),{display_name:"KisChat"});$("chatHint").textContent="Найди собеседника по имени";$("messages").innerHTML='<div class="empty">🐈‍⬛<br>Твои диалоги не создаются автоматически.<br>Введи имя или @ник в поиске слева, чтобы найти человека и начать переписку.</div>';$ ("composer").classList.add("hidden");}
+async function refreshChatList(){
+ const host=$("chatList");
+ try{
+  const r=await db.rpc("get_kischat_chats");
+  if(r.error)throw r.error;
+  const rows=r.data||[];chatRows=rows;
+  const badgeRows=await loadBadges(rows.map(x=>({id:x.other_user_id,username:x.username,display_name:x.display_name})));
+  const badgeMap=new Map(badgeRows.map(x=>[x.id,!!x.kisplus_active]));
+  renderChatList(rows.map(x=>({...x,kisplus_active:badgeMap.get(x.other_user_id)||false})));
+ }catch(e){host.textContent="Не удалось загрузить чаты: "+(e.message||e)+". Проверь SQL-ремонт прав Beta 7.5.";}
+}
+function renderChatList(rows){
+ const host=$("chatList");host.innerHTML="";
+ if(!rows.length){const div=document.createElement("div");div.className="search-help";div.textContent="Пока нет переписок. Найди человека и отправь первое сообщение — диалог появится здесь у вас обоих.";host.append(div);return;}
+ rows.forEach(row=>{
+  const line=document.createElement("div");line.className="user-list-row chat-user-row";
+  const b=document.createElement("button");b.type="button";b.className="person"+(active===row.conversation_id?" active":"");
+  const avatar=document.createElement("span");renderAvatar(avatar,row);
+  const wrap=document.createElement("span");wrap.style.minWidth="0";wrap.style.flex="1";
+  const title=document.createElement("span");title.style.display="flex";title.style.alignItems="center";title.style.flexWrap="wrap";
+  const strong=document.createElement("b");strong.textContent=row.display_name||row.username||"Пользователь";title.append(strong);if(row.emoji_status){const em=document.createElement("span");em.className="chat-emoji-status";em.textContent=row.emoji_status;title.append(em);}
+  if(row.kisplus_active){const mark=document.createElement("span");mark.className="plus-mark";mark.textContent="＋";title.append(mark);}
+  const preview=document.createElement("small");preview.className="chat-preview";preview.textContent=row.last_message||"Новое сообщение";
+  const presence=document.createElement("small");presence.className="presence-small";setPresenceText(presence,row.last_seen_at);
+  wrap.append(title,preview,presence);b.append(avatar,wrap);
+  const unread=Number(row.unread_count||0);if(unread>0){const badge=document.createElement("span");badge.className="unread-badge";badge.textContent=unread>99?"99+":String(unread);badge.setAttribute("aria-label",unread+" непрочитанных сообщений");b.append(badge);}
+  b.onclick=()=>openChat({id:row.other_user_id,username:row.username,display_name:row.display_name,avatar_url:row.avatar_url,avatar_frame_id:row.avatar_frame_id,kisplus_active:row.kisplus_active,last_seen_at:row.last_seen_at});
+  const profileBtn=document.createElement("button");profileBtn.type="button";profileBtn.className="profile-mini-btn";profileBtn.textContent="👤";profileBtn.title="Открыть профиль";profileBtn.setAttribute("aria-label","Открыть профиль");profileBtn.onclick=()=>openPublicProfile(row.other_user_id);
+  line.append(b,profileBtn);host.append(line);
+ });
+}
+async function subscribeInbox(){
+ if(inboxChannel){await db.removeChannel(inboxChannel);inboxChannel=null;}
+ inboxChannel=db.channel("inbox-"+user.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async payload=>{
+    const m=payload.new;if(!m)return;
+    if(m.conversation_id===active)addMessage(m);
+    if(m.message_type==="system"&&m.system_event_type==="coin_grant"&&m.sender_id!==user.id){
+      const eventKey=String(m.system_event_key||m.id);if(!celebratedGrantMessages.has(eventKey)){celebratedGrantMessages.add(eventKey);showSystemNotice(m.content||"Вам выдали KisCoins 🎁");launchConfetti();}
+    }
+    if(m.sender_id!==user.id){
+      const isViewing=active===m.conversation_id&&document.visibilityState==="visible"&&document.hasFocus();
+      if(isViewing){await markConversationRead(m.conversation_id);}
+      else{await refreshChatList();playIncomingSound();await showBrowserNotification(m);}
+    }else{await refreshChatList();}
+  })
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages"},async payload=>{
+    updateMessageReceipt(payload.new);await refreshChatList();
+  })
+  .subscribe(status=>{if(status==="SUBSCRIBED")refreshChatList();});
+}
+async function markConversationRead(conversationId){
+ if(!conversationId||!user||!db)return;
+ try{const r=await db.rpc("mark_kischat_messages_read",{p_conversation_id:conversationId});if(r.error)throw r.error;await refreshChatList();}
+ catch(e){console.warn("Не удалось отметить сообщения прочитанными:",e.message||e);}
+}
+window.addEventListener("focus",()=>{if(user&&db){refreshPresence();if(active)markConversationRead(active);else refreshChatList();}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user&&db){refreshPresence();if(active)markConversationRead(active);else refreshChatList();}});
+
+function renderPeople(rows){
+ $("people").innerHTML="";
+ if(!rows.length){const q=$("search").value.trim();const div=document.createElement("div");div.className="search-help";div.textContent=q.length<2?"Введи минимум 2 символа имени или ника для поиска.":"Ничего не найдено. Проверь имя или ник.";$("people").append(div);return;}
+ rows.forEach(p=>{const line=document.createElement("div");line.className="user-list-row";const b=document.createElement("button");b.type="button";b.className="person"+(selected?.id===p.id?" active":"");const avatar=document.createElement("span");renderAvatar(avatar,p);const wrap=document.createElement("span");wrap.style.minWidth="0";wrap.style.flex="1";const title=document.createElement("span");title.style.display="flex";title.style.alignItems="center";title.style.flexWrap="wrap";const strong=document.createElement("b");strong.textContent=p.display_name||p.username||"Пользователь";title.append(strong);if(p.emoji_status){const em=document.createElement("span");em.className="chat-emoji-status";em.textContent=p.emoji_status;title.append(em);}if(p.kisplus_active){const mark=document.createElement("span");mark.className="plus-mark";mark.textContent="＋";title.append(mark);}const small=document.createElement("small");small.textContent=p.username?"@"+p.username:"Пользователь KisChat";wrap.append(title,small);b.append(avatar,wrap);b.onclick=()=>openChat(p);const profileBtn=document.createElement("button");profileBtn.type="button";profileBtn.className="profile-mini-btn";profileBtn.textContent="👤";profileBtn.title="Открыть профиль";profileBtn.setAttribute("aria-label","Открыть профиль");profileBtn.onclick=()=>openPublicProfile(p.id);line.append(b,profileBtn);$("people").append(line);});
+}
+$("search").oninput=()=>{clearTimeout(searchTimer);const q=$("search").value.trim();searchToken++;const token=searchToken;if(q.length<2){peopleCache=[];renderPeople([]);return;}$("people").innerHTML='<div class="search-help">Ищем пользователей…</div>';searchTimer=setTimeout(()=>searchUsers(q,token),300);};
+async function searchUsers(q,token){try{const r=await db.rpc("search_kischat_users",{p_query:q});if(token!==searchToken)return;if(r.error)throw r.error;peopleCache=await loadBadges(r.data||[]);if(token===searchToken)renderPeople(peopleCache);}catch(e){if(token===searchToken){$("people").textContent="Ошибка поиска: "+(e.message||e);}}}
+async function refreshCurrentSearch(){const q=$("search").value.trim();if(q.length>=2){const token=++searchToken;await searchUsers(q,token);}else{peopleCache=[];renderPeople([]);}}
+async function openChat(p){
+ selected=p;renderPeople(peopleCache);$("viewProfile").classList.remove("hidden");const display=p.display_name||p.username||"Пользователь";$ ("chatName").textContent=display;$ ("chatPlusMark").innerHTML=plusBadge(p.kisplus_active);renderAvatar($("chatAvatar"),p);setPresenceText($("chatHint"),p.last_seen_at);$ ("messages").innerHTML='<div class="empty">Открываем переписку…</div>';$('composer').classList.remove('hidden');clearReplyTarget();messageCache=new Map();
+ const created=await db.rpc("open_or_create_dm",{p_other_user_id:p.id});if(created.error){showError(created.error);return;}const conv=created.data;active=conv;await refreshComposerFee();
+ const msgs=await db.from("messages").select("*").eq("conversation_id",active).order("created_at");if(msgs.error){showError(msgs.error);return;}$ ("messages").innerHTML="";messageCache=new Map();if(!msgs.data.length)$ ("messages").innerHTML='<div class="empty">Напиши первое сообщение! 💜</div>';else msgs.data.forEach(addMessage);
+ await refreshActivePresence();
+ if(document.visibilityState==="visible"&&document.hasFocus())await markConversationRead(active);else await refreshChatList();
+}
+function showSystemNotice(message){const host=$("systemNotice");$("systemNoticeText").textContent=message||"Системное уведомление";host.classList.remove("hidden","notice-out");host.classList.remove("notice-in");void host.offsetWidth;host.classList.add("notice-in");clearTimeout(systemNoticeTimer);systemNoticeTimer=setTimeout(()=>{host.classList.remove("notice-in");host.classList.add("notice-out");setTimeout(()=>host.classList.add("hidden"),450);},3600);}
+function launchConfetti(){const canvas=$("confettiLayer");if(!canvas)return;const ctx=canvas.getContext("2d");if(!ctx)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=window.innerWidth,h=window.innerHeight;canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);canvas.style.width=w+"px";canvas.style.height=h+"px";ctx.setTransform(dpr,0,0,dpr,0,0);canvas.classList.add("active");const colors=["#ff477e","#ffbd45","#fff16a","#43df91","#42c5ff","#b47cff","#ff7bd5"];const particles=Array.from({length:105},()=>({x:w*.5+(Math.random()-.5)*140,y:h*.34+(Math.random()-.5)*55,vx:(Math.random()-.5)*8,vy:-Math.random()*8-2,gravity:.16+Math.random()*.12,rotation:Math.random()*Math.PI,size:4+Math.random()*5,spin:(Math.random()-.5)*.24,color:colors[Math.floor(Math.random()*colors.length)],life:90+Math.random()*25}));let frame=0;cancelAnimationFrame(confettiFrame);function draw(){ctx.clearRect(0,0,w,h);for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.rotation+=p.spin;p.life--;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rotation);ctx.globalAlpha=Math.max(0,Math.min(1,p.life/25));ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.62);ctx.restore();}frame++;if(frame<115&&particles.some(p=>p.life>0)){confettiFrame=requestAnimationFrame(draw);}else{ctx.clearRect(0,0,w,h);canvas.classList.remove("active");}}confettiFrame=requestAnimationFrame(draw);}
+
+function renderMessageMeta(bubble,m){
+ const time=bubble.querySelector(".time");if(!time)return;time.textContent=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+ const old=time.querySelector(".receipt");if(old)old.remove();
+ if(m.sender_id===user.id){const receipt=document.createElement("span");receipt.className="receipt"+(m.read_at?" read":"");receipt.textContent="✓✓";receipt.title=m.read_at?"Прочитано":"Доставлено";receipt.setAttribute("aria-label",receipt.title);time.append(receipt);}
+}
+function setReplyTarget(m){if(!m)return;replyTarget=m;const sender=m.sender_id===user.id?"Вы":(selected?.display_name||selected?.username||"Собеседник");$("replyTitle").textContent="Ответ на · "+sender;$ ("replyPreview").textContent=String(m.content||"").replace(/\s+/g," ").slice(0,180);$("replyBar").classList.remove("hidden");$("messageInput").focus();}
+function clearReplyTarget(){replyTarget=null;$ ("replyBar")?.classList.add("hidden");if($("replyPreview"))$("replyPreview").textContent="";}
+async function loadActiveMessages(){
+ if(!active)return;
+ const r=await db.from("messages").select("*").eq("conversation_id",active).order("created_at");
+ if(r.error)throw r.error;
+ $("messages").replaceChildren();messageCache=new Map();
+ if(!r.data?.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Напиши первое сообщение! 💜";$("messages").append(empty);return;}
+ r.data.forEach(addMessage);
+}
+function addMessage(m){
+ if(m.conversation_id!==active||document.querySelector('[data-id="'+CSS.escape(String(m.id))+'"]'))return;
+ messageCache.set(String(m.id),m);
+ const empty=$("messages").querySelector(".empty");if(empty)empty.remove();
+ if(m.message_type==="system"){
+  const notice=document.createElement("div");notice.className="system-message";notice.dataset.id=m.id;const pill=document.createElement("div");pill.className="system-message-pill";const icon=document.createElement("span");icon.className="system-message-star";icon.textContent="✦";const text=document.createElement("span");text.textContent=m.content||"Системное уведомление";pill.append(icon,text);const time=document.createElement("small");time.textContent=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});notice.append(pill,time);$("messages").append(notice);$("messages").scrollTop=$("messages").scrollHeight;return;
+ }
+ const bubble=document.createElement("div");bubble.className="bubble"+(m.sender_id===user.id?" mine":"");bubble.dataset.id=m.id;
+ if(m.reply_to_message_id){const quoted=messageCache.get(String(m.reply_to_message_id));const quote=document.createElement("div");quote.className="reply-quote";const who=document.createElement("b");who.textContent=quoted?(quoted.sender_id===user.id?"Вы":"Собеседник"):"Ответ на сообщение";const preview=document.createElement("span");preview.textContent=quoted?String(quoted.content||"").replace(/\s+/g," ").slice(0,140):"Исходное сообщение недоступно";quote.append(who,preview);bubble.append(quote);}
+ const content=document.createElement("span");renderStyledText(content,m.content||"",m.text_style||{ranges:[]});const time=document.createElement("div");time.className="time";bubble.append(content,time);
+ const reply=document.createElement("button");reply.type="button";reply.className="reply-action";reply.textContent="↩ Ответить";reply.onclick=()=>setReplyTarget(m);bubble.append(reply);
+ bubble._kischatMessage=m;renderMessageMeta(bubble,m);$("messages").append(bubble);$("messages").scrollTop=$("messages").scrollHeight;
+}
+function updateMessageReceipt(m){if(!m?.id)return;const bubble=document.querySelector('[data-id="'+CSS.escape(String(m.id))+'"]');if(!bubble)return;bubble._kischatMessage={...(bubble._kischatMessage||{}),...m};renderMessageMeta(bubble,bubble._kischatMessage);}
+
+function renderStyledText(container,text,style){const chars=Array.from(text);const ranges=Array.isArray(style?.ranges)?[...style.ranges].filter(r=>Number.isInteger(r.start)&&Number.isInteger(r.end)&&r.start>=0&&r.end>r.start&&r.end<=chars.length).sort((a,b)=>a.start-b.start):[];let at=0;for(const r of ranges){if(r.start<at)continue;if(r.start>at)container.append(document.createTextNode(chars.slice(at,r.start).join("")));const span=document.createElement("span");span.textContent=chars.slice(r.start,r.end).join("");if(r.mode==="solid"&&/^#[0-9a-f]{6}$/i.test(r.color||"")){span.style.color=r.color;}else if(r.mode==="rainbow"){span.classList.add("rainbow-animated");}else if(r.mode==="gradient"&&Array.isArray(r.colors)&&r.colors.length>=2&&r.colors.length<=5&&r.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))){span.style.background=`linear-gradient(90deg, ${r.colors.join(", ")})`;span.style.color="transparent";span.style.backgroundClip="text";span.style.setProperty("-webkit-background-clip","text");span.style.setProperty("-webkit-text-fill-color","transparent");}container.append(span);at=r.end;}if(at<chars.length)container.append(document.createTextNode(chars.slice(at).join("")));}
+function unlockNotificationAudio(){
+ try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;if(!audioContext)audioContext=new AudioCtx();if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});}catch(e){console.warn("Аудио недоступно",e);}
+}
+document.addEventListener("pointerdown",unlockNotificationAudio,{once:true});
+function playIncomingSound(){
+ try{unlockNotificationAudio();if(!audioContext||audioContext.state!=="running")return;const now=audioContext.currentTime;
+  [[740,0],[990,0.13]].forEach(([freq,offset])=>{const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.value=freq;gain.gain.setValueAtTime(0.0001,now+offset);gain.gain.exponentialRampToValueAtTime(0.12,now+offset+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.20);osc.connect(gain);gain.connect(audioContext.destination);osc.start(now+offset);osc.stop(now+offset+0.22);});
+ }catch(e){console.warn("Не удалось воспроизвести звук",e);}
+}
+async function registerBrowserNotifications(){
+ if(!("serviceWorker" in navigator)||!window.isSecureContext)return null;
+ try{
+  notificationRegistration=await navigator.serviceWorker.register("./kischat-sw.js");
+  await navigator.serviceWorker.ready;
+  if(!notificationMessageHandlerAdded){navigator.serviceWorker.addEventListener("message",async event=>{const data=event.data;if(data?.type!=="KISCHAT_OPEN_CONVERSATION"||!data.conversationId)return;await refreshChatList();const row=chatRows.find(x=>x.conversation_id===data.conversationId);if(row)openChat({id:row.other_user_id,username:row.username,display_name:row.display_name,kisplus_active:false});});notificationMessageHandlerAdded=true;}
+  return notificationRegistration;
+ }catch(e){console.warn("Service worker не зарегистрирован:",e);return null;}
+}
+async function showBrowserNotification(m){
+ if(!("Notification" in window)||Notification.permission!=="granted")return;
+ const row=chatRows.find(x=>x.conversation_id===m.conversation_id);const name=row?.display_name||row?.username||"Новое сообщение";
+ const body=String(m.content||"Новое сообщение").replace(/\s+/g," ").slice(0,150);
+ try{
+  const reg=notificationRegistration||await registerBrowserNotifications();
+  if(reg&&typeof reg.showNotification==="function")await reg.showNotification("KisChat · "+name,{body,tag:"kischat-"+m.conversation_id,renotify:true,data:{conversationId:m.conversation_id}});
+  else new Notification("KisChat · "+name,{body,tag:"kischat-"+m.conversation_id});
+ }catch(e){console.warn("Не удалось показать уведомление:",e);}
+}
+$("enableNotifications").onclick=async()=>{
+ const status=$("notificationStatus"),button=$("enableNotifications");button.disabled=true;unlockNotificationAudio();
+ try{
+  if(!("Notification" in window)){status.textContent="Этот браузер не поддерживает уведомления.";return;}
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){status.textContent=permission==="denied"?"Уведомления запрещены в настройках браузера. Разреши их для сайта вручную.":"Разрешение на уведомления не выдано.";return;}
+  const reg=await registerBrowserNotifications();status.textContent=reg?"Уведомления включены. Звук будет работать, пока KisChat открыт.":"Разрешение включено, но Service Worker недоступен. Проверь, что сайт открыт через HTTPS.";
+  button.textContent="Уведомления включены";
+ }catch(e){status.textContent=e.message||"Не удалось включить уведомления.";}finally{button.disabled=false;}
+};
+$("cancelReply").onclick=clearReplyTarget;
+async function getComposerFeeInfo(){
+ if(!active) return {price:0,balance:0,is_whitelisted:false};
+ const r=await db.rpc("get_kischat_message_fee_for_conversation",{p_conversation_id:active});
+ if(r.error) throw r.error;
+ const row=Array.isArray(r.data)?r.data[0]:r.data;
+ return {price:Math.max(0,Number(row?.message_fee)||0),balance:Math.max(0,Number(row?.sender_balance)||0),is_whitelisted:!!row?.sender_is_whitelisted};
+}
+async function refreshComposerFee(){
+ const label=$("sendFeeLabel"),input=$("messageInput");
+ if(!active){currentComposerFee=0;label?.classList.add("hidden");if(input)input.placeholder="Написать сообщение…";return;}
+ try{
+  const info=await getComposerFeeInfo();currentComposerFee=info.price;
+  if(info.price>0){const text="Сообщение за "+info.price.toLocaleString("ru-RU")+" KisCoins";if(input)input.placeholder=text;if(label){label.textContent=text;label.classList.remove("hidden");}}
+  else{if(input)input.placeholder="Написать сообщение…";label?.classList.add("hidden");}
+ }catch(error){currentComposerFee=0;if(input)input.placeholder="Написать сообщение…";label?.classList.add("hidden");setSendStatus("Не удалось проверить цену сообщения. Установи beta7.3-migration.sql. "+(error.message||""),"error");}
+}
+function settlePaidSendDecision(accepted){
+ if(!paidSendDecision)return;const resolve=paidSendDecision;paidSendDecision=null;$("paidSendOverlay").classList.add("hidden");resolve(!!accepted);
+}
+function askPaidSendConfirmation(price,balance){
+ return new Promise(resolve=>{
+  paidSendDecision=resolve;
+  $("paidSendDescription").textContent="Отправить 1 сообщение за "+price.toLocaleString("ru-RU")+" KisCoins?";
+  $("paidSendBalance").textContent="Твой баланс: "+balance.toLocaleString("ru-RU")+" KisCoins. Оплата сгорит и не перейдёт собеседнику.";
+  $("paidSendConfirm").textContent="Отправить за "+price.toLocaleString("ru-RU");
+  $("paidSendOverlay").classList.remove("hidden");
+ });
+}
+$("paidSendConfirm").onclick=()=>settlePaidSendDecision(true);
+$("paidSendCancel").onclick=()=>settlePaidSendDecision(false);
+$("paidSendOverlay").addEventListener("click",e=>{if(e.target===$("paidSendOverlay"))settlePaidSendDecision(false);});
+$("composer").onsubmit=async e=>{
+ e.preventDefault();
+ if(sendInProgress)return;
+ const input=$("messageInput"),content=input.value;
+ if(!content.trim()){setSendStatus("Напиши сообщение перед отправкой.","error");input.focus();return;}
+ if(!active){setSendStatus("Сначала открой переписку с пользователем.","error");return;}
+ const style={ranges:[...draftRanges]};
+ if(style.ranges.length&&!plusActive){showPlusUpsell();return;}
+ const sendButton=$("composer").querySelector('button[type="submit"]');
+ const originalLabel=sendButton.textContent;
+ const replyId=replyTarget?.id||null;
+ sendInProgress=true;sendButton.disabled=true;
+ try{
+  await ensureDb();
+  // Fetch current price and balance immediately before sending. The database remains
+  // authoritative and performs the actual atomic deduction inside send_kischat_message.
+  const feeInfo=await getComposerFeeInfo();currentComposerFee=feeInfo.price;
+  if(feeInfo.price>0){
+   if(feeInfo.balance<feeInfo.price){setSendStatus("У вас нет KisCoins для отправки этого сообщения.","error");try{await refreshEconomyUI();}catch{}return;}
+   const accepted=await askPaidSendConfirmation(feeInfo.price,feeInfo.balance);
+   if(!accepted){setSendStatus("Отправка отменена.");return;}
+  }
+  sendButton.textContent="Отправляем…";setSendStatus("Отправляем сообщение…");
+  const r=await db.rpc("send_kischat_message",{p_conversation_id:active,p_content:content,p_text_style:style,p_reply_to_message_id:replyId});
+  if(r.error)throw r.error;
+  let sent=Array.isArray(r.data)?r.data[0]:r.data;
+  if(typeof sent==="string"){try{sent=JSON.parse(sent);}catch(_){}}
+  input.value="";draftRanges=[];clearReplyTarget();
+  if(sent&&sent.id)addMessage(sent);else await loadActiveMessages();
+  await refreshChatList();
+  try{await refreshEconomyUI();}catch(e){console.warn("Не удалось обновить KisCoins:",e.message||e);}
+  await refreshComposerFee();
+  setSendStatus("Сообщение отправлено ✓","success");
+ }catch(error){
+  console.error("KisChat send error:",error);
+  let message=error?.message||String(error)||"Неизвестная ошибка";
+  if(/Для сообщения нужно|Недостаточно KisCoins|недостаточно KisCoins/i.test(message))message="У вас нет KisCoins для отправки этого сообщения.";
+  else if(/get_kischat_message_fee_for_conversation|PGRST202/i.test(message))message+=" · Сначала запусти beta7.3-migration.sql в Supabase.";
+  else if(/send_kischat_message/i.test(message))message+=" · Проверь SQL-миграции отправки сообщений Beta 6/7.";
+  else if(/read_at|delivered_at|reply_to_message_id|text_style/i.test(message))message+=" · Проверь структуру messages и repair SQL Beta 7.";
+  setSendStatus("Не удалось отправить: "+message,"error");
+  if(/KisCoins|сообщения нужно/i.test(message))try{await refreshEconomyUI();}catch{}
+ }finally{
+  sendInProgress=false;sendButton.disabled=false;sendButton.textContent=originalLabel;
+ }
+};
+function openStyleMenu(x,y){const menu=$("styleMenu");menu.classList.remove("hidden");const w=menu.offsetWidth,h=menu.offsetHeight;menu.style.left=Math.max(12,Math.min(x,innerWidth-w-12))+"px";menu.style.top=Math.max(12,Math.min(y,innerHeight-h-12))+"px";}
+function hideStyleMenu(){$("styleMenu").classList.add("hidden");}
+function captureSelection(){const input=$("messageInput"),start=input.selectionStart,end=input.selectionEnd;if(start===end)return false;savedSelection={start:toCodePointIndex(input.value,start),end:toCodePointIndex(input.value,end)};return true;}
+function showPlusUpsell(){$("plusUpsellOverlay").classList.remove("hidden");}
+function hidePlusUpsell(){$("plusUpsellOverlay").classList.add("hidden");}
+function requestStyleMenu(x,y){if(!plusActive){hideStyleMenu();showPlusUpsell();return;}if(!captureSelection()){showStatus("Сначала выдели фрагмент текста в поле сообщения.");return;}openStyleMenu(x,y);}
+let longPressTimer=null;
+$("messageInput").addEventListener("contextmenu",e=>{if($("messageInput").selectionStart!==$("messageInput").selectionEnd){e.preventDefault();requestStyleMenu(e.clientX,e.clientY);}});
+$("messageInput").addEventListener("touchstart",e=>{clearTimeout(longPressTimer);if($("messageInput").selectionStart===$("messageInput").selectionEnd)return;const t=e.touches[0];longPressTimer=setTimeout(()=>requestStyleMenu(t.clientX,t.clientY),650);},{passive:true});
+$("messageInput").addEventListener("touchmove",()=>clearTimeout(longPressTimer),{passive:true});
+$("messageInput").addEventListener("touchend",()=>clearTimeout(longPressTimer),{passive:true});
+$("styleTrigger").onclick=()=>{const r=$("styleTrigger").getBoundingClientRect();requestStyleMenu(r.left,r.top-8);};
+function applyRangeStyle(spec){if(!savedSelection)return;const {start,end}=savedSelection;if(end<=start)return;const next=[];for(const r of draftRanges){if(r.end<=start||r.start>=end)next.push(r);else{if(r.start<start)next.push({...r,end:start});if(r.end>end)next.push({...r,start:end});}}next.push({start,end,...spec});draftRanges=next.sort((a,b)=>a.start-b.start);hideStyleMenu();showStatus("Стиль применён к выделению. Отправь сообщение, чтобы сохранить его.");}
+$("applyRainbow").onclick=()=>applyRangeStyle({mode:"rainbow"});
+$("applySolid").onclick=()=>applyRangeStyle({mode:"solid",color:$("solidColor").value});
+$("applyGradient").onclick=()=>applyRangeStyle({mode:"gradient",colors:[$("gradientA").value,$("gradientB").value]});
+$("clearRangeStyle").onclick=()=>{if(!savedSelection)return;const {start,end}=savedSelection;const next=[];for(const r of draftRanges){if(r.end<=start||r.start>=end)next.push(r);else{if(r.start<start)next.push({...r,end:start});if(r.end>end)next.push({...r,start:end});}}draftRanges=next;hideStyleMenu();showStatus("Стиль снят с выделения.");};
+document.addEventListener("pointerdown",e=>{if(!$("styleMenu").contains(e.target)&&e.target!==$("styleTrigger"))hideStyleMenu();});
+$("switchMode").onclick=()=>{signup=!signup;$("submitAuth").textContent=signup?"Создать аккаунт":"Войти";$("switchText").textContent=signup?"Уже есть аккаунт?":"Нет аккаунта?";$("switchMode").textContent=signup?"Войти":"Зарегистрироваться";$("resendEmail").classList.add("hidden");authStatus("");};
+$("authForm").onsubmit=async e=>{e.preventDefault();const submit=$("submitAuth");submit.disabled=true;submit.textContent="Подключаемся…";authStatus("Подключаемся к KisChat…");try{await ensureDb();const email=$("email").value.trim(),password=$("password").value;const r=signup?await db.auth.signUp({email,password,options:{emailRedirectTo:(window.location.origin+window.location.pathname)}}):await db.auth.signInWithPassword({email,password});if(r.error){authStatus(r.error.message);if(/email not confirmed|email_not_confirmed/i.test(r.error.message))$("resendEmail").classList.remove("hidden");return;}if(signup&&!r.data.session){authStatus("Аккаунт создан или уже ожидает подтверждения. Проверь почту. Если ссылка не пришла или истекла, нажми «Отправить письмо ещё раз».");$("resendEmail").classList.remove("hidden");return;}if(r.data.session){await attachSessionToAccount(r.data.session);user=r.data.user||r.data.session.user;}else{user=r.data.user;}await start();}catch(error){authStatus(error.message||"Не удалось подключиться к серверу.");}finally{submit.disabled=false;submit.textContent=signup?"Создать аккаунт":"Войти";}};
+$("resendEmail").onclick=async()=>{try{await ensureDb();const email=$("email").value.trim();if(!email){authStatus("Введи адрес электронной почты.");return;}const r=await db.auth.resend({type:"signup",email,options:{emailRedirectTo:(window.location.origin+window.location.pathname)}});if(r.error)throw r.error;authStatus("Новое письмо отправлено. Используй только самую последнюю ссылку.");}catch(e){authStatus(e.message||"Не удалось отправить письмо.");}};
+$("createKey").onclick=async()=>{const days=Number($("keyDays").value);const btn=$("createKey");if(!Number.isInteger(days)||days<1||days>3650){plusMessage("Укажи срок от 1 до 3650 дней.");return;}btn.disabled=true;try{const r=await db.rpc("create_kisplus_key",{p_duration_days:days});if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;lastCreatedKey=row.license_key;$("createdKey").textContent=lastCreatedKey;$("createdKey").classList.remove("hidden");$("copyKey").classList.remove("hidden");plusMessage("Создан одноразовый ключ на "+days+" дн. Скопируй его сейчас: повторно показать ключ нельзя.");}catch(e){plusMessage(e.message||"Не удалось создать ключ.");}finally{btn.disabled=false;}};
+$("copyKey").onclick=async()=>{if(!lastCreatedKey)return;try{await navigator.clipboard.writeText(lastCreatedKey);plusMessage("Ключ скопирован.");}catch(e){plusMessage("Не удалось скопировать автоматически — выдели ключ и скопируй вручную.");}};
+function openSettings(){if(!myProfile)return;$("displayNameInput").value=myProfile.display_name||"";$("usernameInput").value=myProfile.username||"";$("emojiStatusInput").value=myProfile.emoji_status||"";$("showEmailToggle").checked=!!myProfile.show_email;$("accountEmail").textContent="Вошёл как: "+(user.email||"");renderAvatar($("avatarPreview"),{...myProfile,id:user.id},"avatar-preview");$("settingsOverlay").classList.remove("hidden");renderAccountManager();syncPlusFeeGate();refreshEconomyUI().catch(e=>{$("feeStatus").textContent=e.message||"Не удалось загрузить KisCoins.";});}
+function closeSettings(){$("settingsOverlay").classList.add("hidden");}
+$("openSettings").onclick=openSettings;$("closeSettings").onclick=closeSettings;$("addAccountToggle").onclick=()=>{$("addAccountForm").classList.toggle("hidden");$("accountStatus").textContent="";};
+$("cancelAddAccount").onclick=()=>{$("addAccountForm").classList.add("hidden");$("addAccountPassword").value="";$("accountStatus").textContent="";};
+$("confirmAddAccount").onclick=addAndSwitchAccount;
+
+$("settingsOverlay").addEventListener("click",e=>{if(e.target===$("settingsOverlay"))closeSettings();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSettings();});
+$("upsellClose").onclick=hidePlusUpsell;
+$("plusUpsellOverlay").addEventListener("click",e=>{if(e.target===$("plusUpsellOverlay"))hidePlusUpsell();});
+$("upsellOpenSettings").onclick=()=>{hidePlusUpsell();openSettings();$("plusKeyInput").focus();};
+$("saveProfile").onclick=async()=>{const displayName=$("displayNameInput").value.trim();const username=$("usernameInput").value.trim().toLowerCase();const showEmail=$("showEmailToggle").checked;const profileDescription=$("profileDescriptionInput").value.trim();const status=$("profileStatus");if(displayName.length<2||displayName.length>32){status.textContent="Имя должно содержать от 2 до 32 символов.";return;}if(!/^[a-z0-9_]{3,20}$/.test(username)){status.textContent="Ник: 3–20 символов, только латиница, цифры и _.";return;}const btn=$("saveProfile");btn.disabled=true;status.textContent="Сохраняем профиль…";try{const r=await db.from("profiles").update({display_name:displayName,username,show_email:showEmail,profile_status:profileDescription}).eq("id",user.id).select("id,username,display_name,avatar_url,avatar_frame_id,show_email,emoji_status,custom_tag,is_verified,tag_verified,tag_color,profile_status").single();if(r.error)throw r.error;myProfile={...myProfile,...r.data};updateMyProfileDisplay();renderAvatar($("avatarPreview"),{...myProfile,id:user.id},"avatar-preview");await refreshCurrentSearch();await refreshChatList();status.textContent="Профиль сохранён!";}catch(e){status.textContent=e.code==="23505"?"Этот ник уже занят. Придумай другой.":(e.message||"Не удалось сохранить профиль." );}finally{btn.disabled=false;}};
+$("saveDisplayName").onclick=async()=>{const displayName=$("displayNameInput").value.trim();const status=$("displayNameStatus");const btn=$("saveDisplayName");if(displayName.length<2||displayName.length>32){status.textContent="Имя профиля должно содержать от 2 до 32 символов.";return;}btn.disabled=true;status.textContent="Сохраняем имя профиля…";try{const r=await db.from("profiles").update({display_name:displayName}).eq("id",user.id).select("id,username,display_name,avatar_url,avatar_frame_id,show_email,emoji_status,custom_tag,is_verified,tag_verified,tag_color").single();if(r.error)throw r.error;myProfile={...myProfile,...r.data};updateMyProfileDisplay();renderAvatar($("avatarPreview"),{...myProfile,id:user.id},"avatar-preview");await refreshCurrentSearch();await refreshChatList();if(selected?.id===user.id)renderAvatar($("chatAvatar"),{...myProfile,id:user.id});status.textContent="Имя профиля изменено! @ник остался прежним.";}catch(e){status.textContent=e.message||"Не удалось изменить имя профиля.";}finally{btn.disabled=false;}};
+function frameClassFor(id){return AVATAR_FRAME_CLASS[id]||"";}
+async function refreshEconomyUI(){
+ const r=await db.rpc("get_kischat_economy_status");if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;
+ $("coinBalance").textContent=Number(row?.balance||0).toLocaleString("ru-RU");$("messageFeeInput").value=Number(row?.fee_per_message||0);renderWhitelist(row?.whitelist||[]);
+ const ledger=await db.rpc("get_kischat_coin_ledger");if(!ledger.error){const host=$("coinLedger");host.replaceChildren();if(!ledger.data?.length)host.textContent="Пока нет операций.";else ledger.data.forEach(x=>{const line=document.createElement("div");line.className="ledger-row";const label=document.createElement("span");label.textContent=x.description||x.event_type;const amount=document.createElement("b");amount.className=Number(x.amount_delta)>=0?"ledger-plus":"ledger-minus";amount.textContent=(Number(x.amount_delta)>0?"+":"")+x.amount_delta;line.append(label,amount);host.append(line);});}
+ await refreshAvatarFrames();
+}
+function renderWhitelist(list){const host=$("whitelistList");host.replaceChildren();if(!list.length){host.textContent="Белый список пуст.";return;}list.forEach(item=>{const chip=document.createElement("span");chip.className="whitelist-chip";const name=document.createElement("span");name.textContent="@"+(item.username||"user");const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Убрать из белого списка";remove.onclick=async()=>{try{const r=await db.rpc("remove_kischat_fee_whitelist",{p_username:item.username});if(r.error)throw r.error;await refreshEconomyUI();$("whitelistStatus").textContent="@"+item.username+" удалён из белого списка.";}catch(e){$("whitelistStatus").textContent=e.message||"Ошибка.";}};chip.append(name,remove);host.append(chip);});}
+async function refreshAvatarFrames(){const r=await db.rpc("get_kischat_avatar_frames");if(r.error)throw r.error;const host=$("frameGrid");host.replaceChildren();(r.data||[]).forEach(frame=>{const card=document.createElement("div");card.className="frame-card";const preview=document.createElement("div");preview.className="avatar "+frameClassFor(frame.frame_id);preview.textContent=initial(myProfile?.display_name||myProfile?.username||"K");const title=document.createElement("b");title.textContent=frame.title;const price=document.createElement("small");price.textContent=frame.owned?"Куплена · "+frame.price+" KisCoins":frame.price+" KisCoins";const button=document.createElement("button");button.type="button";button.textContent=frame.selected?"Выбрана":frame.owned?"Надеть":"Купить";button.disabled=!!frame.selected;button.onclick=async()=>{if(!plusActive){showPlusUpsell();return;}button.disabled=true;try{const bought=await db.rpc("buy_kischat_avatar_frame",{p_frame_id:frame.frame_id});if(bought.error)throw bought.error;await reloadOwnProfile();await refreshEconomyUI();$("frameStatus").textContent=frame.owned?"Рамка применена.":"Рамка куплена и применена!";}catch(e){$("frameStatus").textContent=e.message||"Не удалось применить рамку.";}finally{button.disabled=false;}};card.append(preview,title,price,button);host.append(card);});const clear=document.createElement("button");clear.type="button";clear.className="subtle-btn";clear.textContent="Убрать рамку";clear.onclick=async()=>{try{const r=await db.rpc("clear_kischat_avatar_frame");if(r.error)throw r.error;await reloadOwnProfile();await refreshAvatarFrames();$("frameStatus").textContent="Рамка снята.";}catch(e){$("frameStatus").textContent=e.message||"Ошибка.";}};host.append(clear);}
+async function reloadOwnProfile(){const r=await db.from("profiles").select("id,username,display_name,avatar_url,avatar_frame_id,show_email,emoji_status,custom_tag,is_verified,tag_verified,tag_color,profile_status").eq("id",user.id).single();if(r.error)throw r.error;myProfile=r.data;updateMyProfileDisplay();renderAvatar($("avatarPreview"),{...myProfile,id:user.id},"avatar-preview");await refreshCurrentSearch();await refreshChatList();if(selected?.id===user.id)renderAvatar($("chatAvatar"),{...myProfile,id:user.id});}
+$("saveMessageFee").onclick=async()=>{const fee=Number($("messageFeeInput").value);const status=$("feeStatus");if(!Number.isInteger(fee)||fee<0||fee>1000){status.textContent="Цена должна быть от 0 до 1000 KisCoins.";return;}if(fee>0&&!plusActive){showPlusUpsell();status.textContent="Для установки цены нужен KisChat Plus.";return;}const r=await db.rpc("set_kischat_message_fee",{p_fee:fee});status.textContent=r.error?(r.error.message||"Ошибка."):fee===0?"Платные сообщения выключены.":"Теперь отправка сообщения тебе стоит "+fee+" KisCoins. Оплата сгорает.";};
+$("addWhitelist").onclick=async()=>{const username=$("whitelistUsername").value.trim().replace(/^@/,"");if(!username){$("whitelistStatus").textContent="Введи ник пользователя.";return;}const r=await db.rpc("add_kischat_fee_whitelist",{p_username:username});if(r.error){$("whitelistStatus").textContent=r.error.message||"Ошибка.";return;}$("whitelistUsername").value="";$("whitelistStatus").textContent="@"+r.data+" может писать без оплаты.";await refreshEconomyUI();};
+async function grantCoinsFromAdmin(targetName,selfGrant){const amount=Number($("adminCoinAmount").value);const status=$("adminCoinStatus");if(!Number.isInteger(amount)||amount<1||amount>1000000){status.textContent="Укажи количество от 1 до 1 000 000.";return;}const target= selfGrant?"me":String(targetName||$("adminCoinUsername").value).trim().replace(/^@/,"");if(!target){status.textContent="Введи ник получателя или выбери «Выдать себе».";return;}const btn=selfGrant?$("adminGrantSelf") : $("adminGrantCoins");btn.disabled=true;try{const r=await db.rpc("admin_grant_kiscoins",{p_target_username:target,p_amount:amount});if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;const who=selfGrant?"тебе самому":"пользователю @"+(row?.target_username||target);status.textContent="Выдано "+amount+" KisCoins "+who+". Системное уведомление создано.";$("adminCoinUsername").value="";showSystemNotice(selfGrant?"Администратор выдал вам "+amount+" KisCoins 🎁":"Вы выдали "+amount+" KisCoins 🎁");launchConfetti();await refreshEconomyUI();}catch(e){status.textContent=e.message||"Не удалось выдать монеты.";}finally{btn.disabled=false;}}
+$("adminGrantCoins").onclick=()=>grantCoinsFromAdmin($("adminCoinUsername").value,false);
+$("adminGrantSelf").onclick=()=>grantCoinsFromAdmin("me",true);
+$("uploadAvatar").onclick=async()=>{const file=$("avatarFile").files?.[0];const status=$("avatarStatus");if(!file){status.textContent="Сначала выбери изображение.";return;}if(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)||file.size>2*1024*1024){status.textContent="Нужен PNG, JPG, WebP или GIF размером до 2 МБ.";return;}const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];const path=user.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;const btn=$("uploadAvatar");btn.disabled=true;status.textContent="Загружаем аватар…";try{const up=await db.storage.from("kischat-avatars").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(up.error)throw up.error;const pub=db.storage.from("kischat-avatars").getPublicUrl(path);const saved=await db.from("profiles").update({avatar_url:pub.data.publicUrl}).eq("id",user.id);if(saved.error)throw saved.error;await reloadOwnProfile();status.textContent="Аватар обновлён!";}catch(e){status.textContent=e.message||"Не удалось загрузить аватар.";}finally{btn.disabled=false;}};
+$("removeAvatar").onclick=async()=>{try{const r=await db.from("profiles").update({avatar_url:null}).eq("id",user.id);if(r.error)throw r.error;await reloadOwnProfile();$("avatarStatus").textContent="Аватар удалён.";}catch(e){$("avatarStatus").textContent=e.message||"Не удалось убрать аватар.";}};
+
+$("activateKey").onclick=async()=>{const key=$("plusKeyInput").value.trim();if(!key){plusMessage("Введи ключ активации.");return;}const btn=$("activateKey");btn.disabled=true;try{const r=await db.rpc("activate_kisplus_key",{p_key:key});if(r.error)throw r.error;const expiry=Array.isArray(r.data)?r.data[0]?.expires_at:r.data;plusMessage("KisChat Plus активирован до "+new Date(expiry).toLocaleString("ru-RU")+"!");$("plusKeyInput").value="";await refreshPlus();saveAccountRecord(user,plusActive,plusExpires);renderAccountManager();updateMyProfileDisplay();await refreshCurrentSearch();}catch(e){plusMessage(e.message||"Не удалось активировать ключ.");}finally{btn.disabled=false;}};
+$("cancelPlusButton").onclick=async()=>{if(!plusActive)return;if(!confirm("Отменить KisChat Plus прямо сейчас? Доступ к Plus отключится немедленно. Автоматических списаний нет, вернуть остаток срока автоматически нельзя."))return;const btn=$("cancelPlusButton");btn.disabled=true;try{const r=await db.rpc("cancel_kisplus_subscription");if(r.error)throw r.error;await refreshPlus();saveAccountRecord(user,plusActive,plusExpires);renderAccountManager();updateMyProfileDisplay();plusMessage("KisChat Plus отключён.");}catch(e){plusMessage(e.message||"Не удалось отменить Plus.");}finally{btn.disabled=false;}};
+$("logout").onclick=async()=>{const oldUserId=user?.id;await stopAccountRuntime();if(db)try{await db.auth.signOut({scope:"local"});}catch{}if(oldUserId){writeSavedAccounts(readSavedAccounts().filter(x=>x.id!==oldUserId));}localStorage.removeItem(ACTIVE_ACCOUNT_KEY);db=null;dbPromise=null;user=null;myProfile=null;selected=null;active=null;peopleCache=[];$("search").value="";await ensureDb();renderAccountManager();$("authView").classList.remove("hidden");$("appView").classList.add("hidden");};
+(async()=>{try{const session=await restoreAccountSession();if(session&&user){await start();}const watched=db;watched.auth.onAuthStateChange((event,nextSession)=>{if(event==="SIGNED_IN"&&nextSession&&!user){setTimeout(async()=>{if(user)return;try{await attachSessionToAccount(nextSession);user=nextSession.user;await start();}catch(e){authStatus(e.message||"Не удалось сохранить сессию аккаунта.");}},0);}});}catch(error){authStatus("Не удалось загрузить подключение Supabase: "+error.message);}})();
+</script>
+
+<script>
+// KisChat Beta 7.4 client extensions: public balances, coin transfers, emoji status,
+// polls, message reactions, typing indicator and virtual gifts.
+let beta74TypingChannel=null,beta74TypingTimer=null,beta74LastTyping=0,beta74ExtraChannel=null;
+let beta74Polls=new Map(),beta74Reactions=new Map(),beta74TransferTarget=null;
+let beta75GiftEventByMessage=new Map();
+const beta74BaseStart=start;
+const beta74BaseOpenChat=openChat;
+const beta74BaseAddMessage=addMessage;
+const beta74BaseOpenPublicProfile=openPublicProfile;
+const beta74BaseUpdateMyProfileDisplay=updateMyProfileDisplay;
+
+function beta74DisplayTitle(name,emoji){return String(name||'Пользователь')+(emoji?' '+emoji:'');}
+function beta74UpdateMyHeader(){
+  beta74BaseUpdateMyProfileDisplay();
+  const nameNode=document.querySelector('#me .me-name');
+  if(nameNode&&myProfile?.emoji_status){const em=document.createElement('span');em.className='chat-emoji-status';em.textContent=myProfile.emoji_status;const mark=nameNode.querySelector('.plus-mark');nameNode.insertBefore(em,mark||null);}
+  if($('emojiStatusInput'))$('emojiStatusInput').value=myProfile?.emoji_status||'';
+}
+updateMyProfileDisplay=beta74UpdateMyHeader;
+
+async function beta74RefreshConversation(){
+  if(!active||!db)return;
+  try{
+    const [pollRes,reactionRes,giftRes]=await Promise.all([
+      db.rpc('get_kischat_polls',{p_conversation_id:active}),
+      db.rpc('get_kischat_reactions',{p_conversation_id:active}),
+      db.from('kischat_gift_events').select('message_id,gift_id,price,sender_id,recipient_id').eq('conversation_id',active)
+    ]);
+    if(pollRes.error)throw pollRes.error;
+    if(reactionRes.error)throw reactionRes.error;
+    beta75GiftEventByMessage=new Map((giftRes.error?[]:(giftRes.data||[])).map(g=>[String(g.message_id),g]));
+    beta74Polls=new Map((pollRes.data||[]).map(p=>[String(p.message_id),p]));
+    beta74Reactions=new Map();
+    (reactionRes.data||[]).forEach(r=>{const key=String(r.message_id);if(!beta74Reactions.has(key))beta74Reactions.set(key,[]);beta74Reactions.get(key).push(r);});
+    document.querySelectorAll('#messages .bubble[data-id]').forEach(node=>beta74RenderMessageExtras(node,node.dataset.id));
+    document.querySelectorAll('#messages .system-message[data-id]').forEach(beta75DecorateGiftNotice);
+  }catch(e){console.warn('Beta 7.5: не удалось обновить реакции/подарки:',e.message||e);}
+}
+function beta74RenderMessageExtras(bubble,messageId){
+  if(!bubble||!messageId)return;
+  const msg=messageCache.get(String(messageId))||bubble._kischatMessage;
+  if(!msg||msg.message_type==='system')return;
+  bubble.querySelector('.reaction-row')?.remove();
+  bubble.querySelector('.poll-card')?.remove();
+  const reactionRows=beta74Reactions.get(String(messageId))||[];
+  const fixed=['❤️','😂','🔥','👍','😮'];
+  const all=[...new Set([...fixed,...reactionRows.map(x=>x.emoji)])];
+  const row=document.createElement('div');row.className='reaction-row';
+  all.forEach(emoji=>{
+    const found=reactionRows.find(x=>x.emoji===emoji);
+    const btn=document.createElement('button');btn.type='button';btn.className='reaction-chip'+(found?.reacted_by_me?' mine':'');
+    btn.textContent=emoji+(found?.reaction_count?' '+found.reaction_count:'');
+    btn.title=found?.reacted_by_me?'Убрать реакцию':'Поставить реакцию';
+    btn.onclick=async()=>{btn.disabled=true;try{const r=await db.rpc('toggle_kischat_reaction',{p_message_id:messageId,p_emoji:emoji});if(r.error)throw r.error;await beta74RefreshConversation();}catch(e){setSendStatus(e.message||'Не удалось поставить реакцию.','error');}finally{btn.disabled=false;}};
+    row.append(btn);
+  });
+  const time=bubble.querySelector('.time');
+  if(time)time.insertAdjacentElement('afterend',row);else bubble.append(row);
+  const poll=beta74Polls.get(String(messageId));
+  if(poll)bubble.append(beta74RenderPoll(poll));
+}
+function beta74RenderPoll(poll){
+  const card=document.createElement('div');card.className='poll-card';
+  const title=document.createElement('div');title.className='poll-card-title';title.textContent='📊 ОПРОС';card.append(title);
+  const opts=Array.isArray(poll.options)?poll.options:[];
+  const total=Number(poll.total_votes||0);
+  opts.forEach(option=>{
+    const votes=Number(option.votes||0),pct=total?Math.round(votes/total*100):0;
+    const btn=document.createElement('button');btn.type='button';btn.className='poll-option'+(option.selected?' selected':'');
+    const label=document.createElement('span');label.textContent=option.text;
+    const stat=document.createElement('span');stat.className='poll-percent';stat.textContent=total?`${pct}% · ${votes}`:'Голосовать';
+    btn.append(label,stat);btn.disabled=false;
+    btn.onclick=async()=>{btn.disabled=true;try{const r=await db.rpc('vote_kischat_poll',{p_option_id:option.id});if(r.error)throw r.error;await beta74RefreshConversation();}catch(e){setSendStatus(e.message||'Не удалось проголосовать.','error');}finally{btn.disabled=false;}};
+    card.append(btn);
+    const bar=document.createElement('div');bar.className='poll-bar';const fill=document.createElement('span');fill.style.width=pct+'%';bar.append(fill);card.append(bar);
+  });
+  const foot=document.createElement('div');foot.className='poll-total';foot.textContent=`Всего голосов: ${total} · Можно изменить голос`;card.append(foot);
+  return card;
+}
+
+addMessage=function(m){
+  beta74BaseAddMessage(m);
+  if(m?.conversation_id===active&&m.message_type!=='system'){
+    const node=document.querySelector('#messages .bubble[data-id="'+CSS.escape(String(m.id))+'"]');
+    if(node)beta74RenderMessageExtras(node,m.id);
+  }
+};
+
+async function beta74SetupTyping(){
+  if(beta74TypingChannel){try{await db.removeChannel(beta74TypingChannel);}catch{}beta74TypingChannel=null;}
+  if(!active||!db)return;
+  const conversationId=active;
+  beta74TypingChannel=db.channel('kischat-typing-'+conversationId,{config:{broadcast:{self:false}}})
+    .on('broadcast',{event:'typing'},({payload})=>{
+      if(!payload||payload.user_id===user?.id||active!==conversationId)return;
+      const hint=$('typingHint');if(!hint)return;
+      hint.textContent=(payload.display_name||'Собеседник')+' печатает…';hint.classList.add('visible');
+      clearTimeout(beta74TypingTimer);beta74TypingTimer=setTimeout(()=>{if(active===conversationId){hint.textContent='';hint.classList.remove('visible');}},2400);
+    }).subscribe();
+}
+async function beta74SendTyping(){
+  if(!beta74TypingChannel||!user||!active)return;
+  const now=Date.now();if(now-beta74LastTyping<900)return;beta74LastTyping=now;
+  try{await beta74TypingChannel.send({type:'broadcast',event:'typing',payload:{user_id:user.id,display_name:myProfile?.display_name||myProfile?.username||'Собеседник'}});}catch(e){console.warn('Typing broadcast:',e.message||e);}
+}
+
+openChat=async function(person){
+  await beta74BaseOpenChat(person);
+  if(!active)return;
+  $('chatEmojiStatus').textContent=person?.emoji_status||'';
+  await beta74SetupTyping();
+  await beta74RefreshConversation();
+};
+
+async function beta75LoadProfileGiftHistory(userId){
+  const host=$('publicProfileGiftHistory');if(!host)return;host.textContent='Загружаем подарки…';
+  try{
+    const r=await db.rpc('get_kischat_gift_history',{p_user_id:userId});if(r.error)throw r.error;
+    host.replaceChildren();const rows=r.data||[];
+    if(!rows.length){host.textContent='Подарков пока нет.';return;}
+    rows.forEach(g=>{
+      const item=document.createElement('div');item.className='gift-history-item';
+      if(g.model_path){const model=document.createElement('model-viewer');model.className='gift-history-model';model.src=g.model_path;model.setAttribute('camera-controls','');model.setAttribute('auto-rotate','');model.setAttribute('rotation-per-second','18deg');model.setAttribute('interaction-prompt','none');model.setAttribute('alt',g.gift_title||'3D-подарок');item.append(model);}
+      else{const icon=document.createElement('div');icon.className='gift-history-model';icon.style.display='grid';icon.style.placeItems='center';icon.style.fontSize='34px';icon.textContent=g.gift_emoji||'🎁';item.append(icon);}
+      const meta=document.createElement('div');meta.className='gift-history-meta';
+      const title=document.createElement('b');title.textContent=g.gift_title||'Подарок';
+      const from=document.createElement('small');from.textContent='От '+(g.sender_display_name||g.sender_username||'пользователя');
+      const price=document.createElement('small');price.textContent=Number(g.price||0).toLocaleString('ru-RU')+' KisCoins';
+      const when=document.createElement('small');when.textContent=new Date(g.created_at).toLocaleString('ru-RU');
+      meta.append(title,from,price,when);item.append(meta);host.append(item);
+    });
+  }catch(e){host.textContent='Не удалось загрузить подарки: '+(e.message||e);}
+}
+
+openPublicProfile=async function(userId){
+  await beta74BaseOpenPublicProfile(userId);
+  if(!$('publicProfileOverlay')||$('publicProfileName').textContent==='Не удалось открыть профиль')return;
+  try{
+    const r=await db.rpc('get_kischat_public_profile',{p_user_id:userId});if(r.error)throw r.error;
+    const p=Array.isArray(r.data)?r.data[0]:r.data;if(!p)return;
+    $('publicProfileEmoji').textContent=p.emoji_status||'';
+    $('publicProfileBalance').textContent=Number(p.coin_balance||0).toLocaleString('ru-RU')+' 🪙';
+    $('profileTransferCoins').classList.toggle('hidden',userId===user.id);
+    beta74TransferTarget={id:userId,username:p.username||p.display_name||'Пользователь'};
+    await beta75LoadProfileGiftHistory(userId);
+  }catch(e){console.warn('Profile extras:',e.message||e);}
+};
+
+const beta74BaseRenderChatList=renderChatList;
+renderChatList=function(rows){beta74BaseRenderChatList(rows);};
+const beta74BaseRefreshPresence=refreshPresence;
+refreshPresence=async function(){await beta74BaseRefreshPresence();try{await refreshPlus();updateMyProfileDisplay();renderAccountManager();syncPlusFeeGate();}catch(e){console.warn('Plus refresh:',e.message||e);}if(active)await refreshComposerFee();};
+
+async function beta74SubscribeRealtime(){
+  if(beta74ExtraChannel){try{await db.removeChannel(beta74ExtraChannel);}catch{}beta74ExtraChannel=null;}
+  if(!user||!db)return;
+  beta74ExtraChannel=db.channel('kischat-beta74-'+user.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'kischat_polls'},async p=>{if(p.new?.conversation_id===active)await beta74RefreshConversation();})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'kischat_poll_options'},async()=>{if(active)await beta74RefreshConversation();})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'kischat_poll_votes'},async()=>{if(active)await beta74RefreshConversation();})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'kischat_message_reactions'},async()=>{if(active)await beta74RefreshConversation();})
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'kischat_message_reactions'},async()=>{if(active)await beta74RefreshConversation();})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
+      const m=payload.new;if(!m||m.sender_id===user.id)return;
+      if(['gift_received','coin_transfer'].includes(m.system_event_type)){showSystemNotice(m.content||'Новое событие KisChat');launchConfetti();refreshEconomyUI().catch(()=>{});}
+    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'kischat_gift_events'},payload=>{
+      const g=payload.new;if(!g)return;beta75GiftEventByMessage.set(String(g.message_id),g);
+      if(g.conversation_id===active){const node=document.querySelector('[data-id="'+CSS.escape(String(g.message_id))+'"]');beta75DecorateGiftNotice(node);}
+    })
+    .subscribe();
+}
+const beta74BaseStopAccountRuntime=stopAccountRuntime;
+stopAccountRuntime=async function(){
+  if(beta74TypingChannel){try{await db?.removeChannel(beta74TypingChannel);}catch{}beta74TypingChannel=null;}
+  if(beta74ExtraChannel){try{await db?.removeChannel(beta74ExtraChannel);}catch{}beta74ExtraChannel=null;}
+  clearTimeout(beta74TypingTimer);await beta74BaseStopAccountRuntime();
+};
+
+// Profile: emoji status is updated through a guarded server RPC.
+$('saveEmojiStatus').onclick=async()=>{
+  const btn=$('saveEmojiStatus'),status=$('emojiStatusResult'),value=$('emojiStatusInput').value.trim();btn.disabled=true;status.textContent='Сохраняем статус…';
+  try{const r=await db.rpc('set_kischat_emoji_status',{p_emoji:value});if(r.error)throw r.error;myProfile={...myProfile,emoji_status:r.data||null};updateMyProfileDisplay();await refreshCurrentSearch();await refreshChatList();if(selected){$('chatEmojiStatus').textContent=selected.emoji_status||'';}status.textContent='Эмодзи-статус обновлён!';}
+  catch(e){status.textContent=e.message||'Не удалось сохранить статус.';}finally{btn.disabled=false;}
+};
+
+// User-to-user coin transfer from a public profile.
+$('profileTransferCoins').onclick=()=>{
+  if(!beta74TransferTarget)return;
+  $('coinTransferTargetName').textContent='Получатель: @'+beta74TransferTarget.username;
+  $('coinTransferAmount').value='100';$('coinTransferStatus').textContent='';$('coinTransferOverlay').classList.remove('hidden');
+};
+function beta74CloseTransfer(){$('coinTransferOverlay').classList.add('hidden');}
+$('coinTransferCancel').onclick=beta74CloseTransfer;
+$('coinTransferOverlay').addEventListener('click',e=>{if(e.target===$('coinTransferOverlay'))beta74CloseTransfer();});
+$('coinTransferConfirm').onclick=async()=>{
+  const amount=Number($('coinTransferAmount').value),btn=$('coinTransferConfirm'),status=$('coinTransferStatus');
+  if(!Number.isInteger(amount)||amount<1||amount>1000000){status.textContent='Укажи от 1 до 1 000 000 KisCoins.';return;}
+  if(!beta74TransferTarget){status.textContent='Получатель не выбран.';return;}
+  btn.disabled=true;status.textContent='Переводим KisCoins…';
+  try{const r=await db.rpc('transfer_kiscoins',{p_target_user_id:beta74TransferTarget.id,p_amount:amount});if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;status.textContent='Переведено '+amount.toLocaleString('ru-RU')+' KisCoins!';showSystemNotice('Ты перевёл '+amount.toLocaleString('ru-RU')+' KisCoins 🎁');launchConfetti();await refreshEconomyUI();await refreshChatList();$('publicProfileBalance').textContent=Number(row?.recipient_balance||0).toLocaleString('ru-RU')+' 🪙';setTimeout(beta74CloseTransfer,900);}
+  catch(e){status.textContent=e.message||'Не удалось перевести KisCoins.';}finally{btn.disabled=false;}
+};
+
+// Render the uploaded teddy GLB on gift notices inside the chat.
+function beta75DecorateGiftNotice(node){
+  if(!node||node.querySelector('model-viewer'))return;
+  const gift=beta75GiftEventByMessage.get(String(node.dataset.id||''));
+  if(!gift||gift.gift_id!=='bear')return;
+  const model=document.createElement('model-viewer');model.className='kischat-gift-message';model.src='./gifts/teddy.glb';model.setAttribute('camera-controls','');model.setAttribute('auto-rotate','');model.setAttribute('rotation-per-second','22deg');model.setAttribute('interaction-prompt','auto');model.setAttribute('alt','3D-подарок — мишка');node.append(model);
+}
+const beta75BaseAddMessage=addMessage;
+addMessage=function(m){
+  beta75BaseAddMessage(m);
+  if(m?.message_type==='system'&&m?.system_event_type==='gift_received'){
+    const node=document.querySelector('[data-id="'+CSS.escape(String(m.id))+'"]');beta75DecorateGiftNotice(node);
+  }
+};
+
+// Attachment menu, polls and gifts.
+$('attachTrigger').onclick=()=>{$('attachmentMenu').classList.toggle('hidden');};
+document.addEventListener('pointerdown',e=>{if(!$('attachmentMenu')?.contains(e.target)&&e.target!==$('attachTrigger'))$('attachmentMenu')?.classList.add('hidden');});
+$('openPollCreator').onclick=()=>{$('attachmentMenu').classList.add('hidden');$('pollQuestion').value='';$('pollStatus').textContent='';$('pollOptionsInput').innerHTML='<label>Варианты ответа</label><input class="poll-option-input" maxlength="100" placeholder="Вариант 1"><input class="poll-option-input" maxlength="100" placeholder="Вариант 2">';$('pollOverlay').classList.remove('hidden');};
+$('pollAddOption').onclick=()=>{const fields=$('pollOptionsInput').querySelectorAll('.poll-option-input');if(fields.length>=6){$('pollStatus').textContent='Максимум 6 вариантов.';return;}const input=document.createElement('input');input.className='poll-option-input';input.maxLength=100;input.placeholder='Вариант '+(fields.length+1);$('pollOptionsInput').append(input);};
+function beta74ClosePoll(){$('pollOverlay').classList.add('hidden');}
+$('pollClose').onclick=beta74ClosePoll;$('pollCancel').onclick=beta74ClosePoll;$('pollOverlay').addEventListener('click',e=>{if(e.target===$('pollOverlay'))beta74ClosePoll();});
+$('pollSend').onclick=async()=>{
+  const question=$('pollQuestion').value.trim(),options=[...$('pollOptionsInput').querySelectorAll('.poll-option-input')].map(x=>x.value.trim()).filter(Boolean),btn=$('pollSend');
+  if(!active){$('pollStatus').textContent='Сначала открой переписку.';return;}
+  if(question.length<2||options.length<2){$('pollStatus').textContent='Введи вопрос и минимум два варианта.';return;}
+  if(new Set(options.map(x=>x.toLowerCase())).size!==options.length){$('pollStatus').textContent='Варианты не должны повторяться.';return;}
+  btn.disabled=true;$('pollStatus').textContent='Создаём опрос…';
+  try{const r=await db.rpc('create_kischat_poll',{p_conversation_id:active,p_question:question,p_options:options});if(r.error)throw r.error;beta74ClosePoll();await beta74ReloadActiveConversation();await refreshChatList();setSendStatus('Опрос отправлен!','success');}
+  catch(e){$('pollStatus').textContent=e.message||'Не удалось создать опрос.';}finally{btn.disabled=false;}
+};
+async function beta74ReloadActiveConversation(){
+  if(!active)return;
+  const [m,p,r,g]=await Promise.all([
+    db.from('messages').select('*').eq('conversation_id',active).order('created_at'),
+    db.rpc('get_kischat_polls',{p_conversation_id:active}),
+    db.rpc('get_kischat_reactions',{p_conversation_id:active}),
+    db.from('kischat_gift_events').select('message_id,gift_id,price,sender_id,recipient_id').eq('conversation_id',active)
+  ]);
+  if(m.error)throw m.error;if(p.error)throw p.error;if(r.error)throw r.error;
+  beta75GiftEventByMessage=new Map((g.error?[]:(g.data||[])).map(x=>[String(x.message_id),x]));
+  beta74Polls=new Map((p.data||[]).map(x=>[String(x.message_id),x]));beta74Reactions=new Map();
+  (r.data||[]).forEach(x=>{const k=String(x.message_id);if(!beta74Reactions.has(k))beta74Reactions.set(k,[]);beta74Reactions.get(k).push(x);});
+  $('messages').replaceChildren();messageCache=new Map();(m.data||[]).forEach(addMessage);
+  if(!(m.data||[]).length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Напиши первое сообщение! 💜';$('messages').append(empty);}
+}
+$('openGiftShop').onclick=async()=>{$('attachmentMenu').classList.add('hidden');$('giftOverlay').classList.remove('hidden');await beta74LoadGiftCatalog();};
+$('giftClose').onclick=()=>{$('giftOverlay').classList.add('hidden');};$('giftOverlay').addEventListener('click',e=>{if(e.target===$('giftOverlay'))$('giftOverlay').classList.add('hidden');});
+async function beta74LoadGiftCatalog(){
+  const host=$('giftGrid');host.textContent='Загружаем подарки…';
+  try{const r=await db.rpc('get_kischat_gift_catalog');if(r.error)throw r.error;host.replaceChildren();
+    (r.data||[]).forEach(g=>{
+      const card=document.createElement('div');card.className='gift-card';
+      if(g.model_path){const model=document.createElement('model-viewer');model.className='kischat-gift-model';model.src=g.model_path;model.setAttribute('camera-controls','');model.setAttribute('auto-rotate','');model.setAttribute('rotation-per-second','22deg');model.setAttribute('interaction-prompt','auto');model.setAttribute('alt','3D-подарок '+g.title);card.append(model);}
+      else{const icon=document.createElement('div');icon.className='gift-emoji';icon.textContent=g.emoji;card.append(icon);}
+      const title=document.createElement('b');title.textContent=g.title;const price=document.createElement('span');price.textContent=Number(g.price).toLocaleString('ru-RU')+' KisCoins';
+      const send=document.createElement('button');send.type='button';send.textContent='Подарить';send.onclick=async()=>{if(!active){$('giftStatus').textContent='Сначала открой чат.';return;}send.disabled=true;$('giftStatus').textContent='Отправляем подарок…';try{const sent=await db.rpc('send_kischat_gift',{p_conversation_id:active,p_gift_id:g.gift_id});if(sent.error)throw sent.error;showSystemNotice('Подарок отправлен: '+g.emoji+' '+g.title);launchConfetti();await refreshEconomyUI();await beta74ReloadActiveConversation();$('giftStatus').textContent='Подарок отправлен!';}catch(e){$('giftStatus').textContent=e.message||'Не удалось отправить подарок.';}finally{send.disabled=false;}};
+      card.append(title,price,send);
+      if(g.can_manage){const admin=document.createElement('div');admin.className='gift-price-admin';const input=document.createElement('input');input.type='number';input.min='1';input.max='100000';input.value=g.price;input.setAttribute('aria-label','Новая цена '+g.title);const save=document.createElement('button');save.type='button';save.textContent='Цена';save.onclick=async()=>{save.disabled=true;try{const upd=await db.rpc('set_kischat_gift_price',{p_gift_id:g.gift_id,p_price:Number(input.value)});if(upd.error)throw upd.error;$('giftStatus').textContent='Цена подарка обновлена.';await beta74LoadGiftCatalog();}catch(e){$('giftStatus').textContent=e.message||'Не удалось изменить цену.';}finally{save.disabled=false;}};admin.append(input,save);card.append(admin);}
+      host.append(card);
+    });if(!(r.data||[]).length)host.textContent='Подарков пока нет.';
+  }catch(e){host.textContent='Не удалось загрузить подарки: '+(e.message||e);}
+}
+
+// Typing status is broadcast only to the active chat; no message is stored.
+$('messageInput').addEventListener('input',beta74SendTyping);
+
+// Extend start after the original login bootstrap.
+start=async function(){
+  await beta74BaseStart();
+  if(!user||!db)return;
+  $('emojiStatusInput').value=myProfile?.emoji_status||'';
+  $('chatEmojiStatus').textContent=selected?.emoji_status||'';
+  await beta74SubscribeRealtime();
+};
+</script>
+
+
+
+<script>
+// KisChat Beta 7.6: desktop Enter send, media attachments, user tags and message context menu.
+(function(){
+  const $76 = (id)=>document.getElementById(id);
+  const MAX_IMAGE=12*1024*1024, MAX_VIDEO=50*1024*1024, MAX_AUDIO=15*1024*1024;
+  let mediaRecorder76=null, mediaStream76=null, voiceParts76=[], voiceMime76='audio/webm';
+  let contextTarget76=null, contextTimer76=null, deleteChannel76=null;
+  const EMOJIS76=['❤️','😂','🔥','👍','😮','🥰','🎉','💜','👏','🤔'];
+  const tagPrice76=(s)=>{const n=Array.from(String(s||'').replace(/^\[|\]$/g,'').trim()).length;return n<=4?1000:n<=6?500:n<=11?200:50;};
+
+  // Desktop Enter submits; Shift+Enter remains a newline. Mobile keyboard keeps its usual newline behavior.
+  const input76=$76('messageInput');
+  input76?.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(hover: hover) and (pointer: fine)').matches){
+      e.preventDefault(); if($76('composer')?.requestSubmit)$76('composer').requestSubmit();
+    }
+  });
+
+  // Tag creator, with price shown before purchase.
+  function ensureTagCreator76(){
+    const modal=document.querySelector('#settingsOverlay .settings-modal');
+    if(!modal||$76('customTagSection'))return;
+    const section=document.createElement('section');section.className='settings-section';section.id='customTagSection';
+    section.innerHTML='<h3>🏷️ Свой KisChat-тег</h3><div class="tag-creator"><label for="customTagInput">Создай уникальный тег в квадратных скобках</label><input id="customTagInput" maxlength="20" placeholder="Например, KOTIK"><div id="customTagPreview" class="tag-preview">[ТВОЙ ТЕГ]</div><div id="customTagPrice" class="tag-pricing">Цена зависит от длины: до 4 символов — редкий и дорогой; до 6 — средний; до 11 — небольшой; длиннее — минимальный.</div><button type="button" id="createCustomTag">Создать тег</button><div id="customTagStatus" class="settings-status" role="status"></div></div>';
+    const profileSection=modal.querySelector('.settings-section');
+    if(profileSection)profileSection.insertAdjacentElement('afterend',section);else modal.append(section);
+    $76('customTagInput').addEventListener('input',updateTagPreview76);
+    $76('createCustomTag').addEventListener('click',createCustomTag76);
+  }
+  function updateTagPreview76(){
+    const raw=$76('customTagInput')?.value||'';const tag=raw.trim().replace(/^\[|\]$/g,'').toUpperCase();
+    $76('customTagPreview').textContent=tag?'['+tag+']':'[ТВОЙ ТЕГ]';
+    const price=tagPrice76(tag);
+    $76('customTagPrice').textContent=tag.length+' символов · стоимость '+price.toLocaleString('ru-RU')+' KisCoins. До 4 — редкий; 5–6 — средний; 7–11 — небольшой; от 12 — минимальный.';
+  }
+  async function createCustomTag76(){
+    const input=$76('customTagInput'),status=$76('customTagStatus'),btn=$76('createCustomTag');
+    const tag=String(input.value||'').trim().replace(/^\[|\]$/g,'').toUpperCase();
+    if(!/^[A-Z0-9_]{1,20}$/.test(tag)){status.textContent='Используй 1–20 латинских букв, цифр или _. Скобки добавятся сами.';return;}
+    btn.disabled=true;status.textContent='Проверяем уникальность и баланс…';
+    try{
+      const r=await db.rpc('create_kischat_tag',{p_tag:tag});if(r.error)throw r.error;
+      const row=Array.isArray(r.data)?r.data[0]:r.data;
+      myProfile={...myProfile,custom_tag:row?.custom_tag||tag};
+      updateMyProfileDisplay();await refreshCurrentSearch();await refreshChatList();await refreshEconomyUI();
+      status.textContent='Тег ['+tag+'] создан за '+Number(row?.price||tagPrice76(tag)).toLocaleString('ru-RU')+' KisCoins!';
+    }catch(e){status.textContent=e.message||'Не удалось создать тег.';}
+    finally{btn.disabled=false;}
+  }
+  ensureTagCreator76();
+  const oldOpenSettings76=openSettings;
+  openSettings=function(){oldOpenSettings76();ensureTagCreator76();if($76('customTagInput')){$76('customTagInput').value=myProfile?.custom_tag||'';updateTagPreview76();}};
+
+  // Extend profile reads with custom_tag. No direct update permission is required; tag changes go through RPC.
+  const oldLoadBadges76=loadBadges;
+  loadBadges=async function(rows){
+    const base=await oldLoadBadges76(rows);if(!base?.length)return base;
+    try{const ids=base.map(x=>x.id);const r=await db.from('profiles').select('id,custom_tag,is_verified,tag_verified,tag_color').in('id',ids);if(r.error)throw r.error;const map=new Map((r.data||[]).map(x=>[x.id,x]));return base.map(x=>({...x,...(map.get(x.id)||{}),custom_tag:map.get(x.id)?.custom_tag||null}));}
+    catch(e){console.warn('Теги профилей не загрузились:',e.message||e);return base;}
+  };
+  function addProfileVerifiedBadge77(parent,verified,insertAfter=null){
+    if(!parent)return;
+    parent.querySelectorAll(':scope > .profile-verified-badge').forEach(x=>x.remove());
+    if(!verified)return;
+    const badge=document.createElement('span');badge.className='profile-verified-badge';badge.textContent='✓';badge.title='Этот профиль верифицирован Кисмуром';badge.setAttribute('role','button');badge.setAttribute('tabindex','0');badge.setAttribute('aria-label','Этот профиль верифицирован Кисмуром');
+    const explain= e=>{e.stopPropagation();showSystemNotice('Этот профиль верифицирован Кисмуром');};badge.addEventListener('click',explain);badge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();explain(e);}});
+    if(insertAfter?.parentNode===parent)insertAfter.insertAdjacentElement('afterend',badge);else parent.append(badge);
+  }
+  function addTagChip76(parent,tag,color=null,verified=false){
+    if(!parent)return;
+    parent.querySelectorAll(':scope > .tag-inline,:scope > .tag-verified-badge').forEach(x=>x.remove());
+    if(!tag)return;
+    const el=document.createElement('span');el.className='tag-inline';el.textContent='['+tag+']';
+    if(color&&/^#[0-9a-f]{6}$/i.test(color))el.style.setProperty('--tag-color',color);
+    parent.append(el);
+    if(verified){const badge=document.createElement('span');badge.className='tag-verified-badge';badge.textContent='✓';badge.title='Этот тег верифицирован Кисмуром';badge.setAttribute('role','button');badge.setAttribute('tabindex','0');badge.setAttribute('aria-label','Этот тег верифицирован Кисмуром');const explain=e=>{e.stopPropagation();showSystemNotice('Этот тег верифицирован Кисмуром');};badge.addEventListener('click',explain);badge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();explain(e);}});parent.append(badge);}
+  }
+  const oldRenderPeople76=renderPeople;
+  renderPeople=function(rows){oldRenderPeople76(rows);const lines=$76('people')?.querySelectorAll('.user-list-row')||[];Array.from(lines).forEach((line,i)=>{const wrap=line.querySelector('.person > span:nth-child(2)');const title=wrap?.firstElementChild;addProfileVerifiedBadge77(title,rows[i]?.is_verified,title?.querySelector('b'));addTagChip76(title,rows[i]?.custom_tag,rows[i]?.tag_color,rows[i]?.tag_verified);});};
+  const oldRenderChatList76=renderChatList;
+  renderChatList=function(rows){oldRenderChatList76(rows);const lines=$76('chatList')?.querySelectorAll('.chat-user-row')||[];Array.from(lines).forEach((line,i)=>{const wrap=line.querySelector('.person > span:nth-child(2)');const title=wrap?.firstElementChild;addProfileVerifiedBadge77(title,rows[i]?.is_verified,title?.querySelector('b'));addTagChip76(title,rows[i]?.custom_tag,rows[i]?.tag_color,rows[i]?.tag_verified);});
+    // Chat-list RPC intentionally omits public email; fetch only public tag strings.
+    const ids=rows.map(x=>x.other_user_id).filter(Boolean);if(ids.length&&db)db.from('profiles').select('id,custom_tag,is_verified,tag_verified,tag_color').in('id',ids).then(r=>{if(r.error)return;const tags=new Map((r.data||[]).map(x=>[x.id,x]));Array.from($76('chatList').querySelectorAll('.chat-user-row')).forEach(line=>{const btn=line.querySelector('.person');const id=btn?.dataset.userId;const p=tags.get(id);const title=btn?.querySelector('span:nth-child(2)')?.firstElementChild;if(p){addProfileVerifiedBadge77(title,p.is_verified,title?.querySelector('b'));addTagChip76(title,p.custom_tag,p.tag_color,p.tag_verified);}});}).catch(()=>{});
+    Array.from(lines).forEach((line,i)=>{const b=line.querySelector('.person');if(b)b.dataset.userId=rows[i]?.other_user_id||'';});
+  };
+  const oldUpdateMyProfile76=updateMyProfileDisplay;
+  updateMyProfileDisplay=function(){oldUpdateMyProfile76();const title=document.querySelector('#me .me-name');if(title){addProfileVerifiedBadge77(title,!!myProfile?.is_verified,title.querySelector('.chat-emoji-status')||title.querySelector('.plus-mark'));addTagChip76(title,myProfile?.custom_tag,myProfile?.tag_color,myProfile?.tag_verified);}};
+  const oldOpenChat76=openChat;
+  function decorateTagNode77(tagNode,p){if(!tagNode)return;tagNode.replaceChildren();tagNode.classList.toggle('hidden',!p?.custom_tag);tagNode.style.color=p?.tag_color||'';tagNode.style.borderColor=p?.tag_color||'';tagNode.style.cursor=p?.tag_verified?'pointer':'';tagNode.title=p?.tag_verified?'Этот тег верифицирован Кисмуром':'';tagNode.onclick=p?.tag_verified?()=>showSystemNotice('Этот тег верифицирован Кисмуром'):null;if(!p?.custom_tag)return;tagNode.append(document.createTextNode('['+p.custom_tag+']'));if(p.tag_verified){const badge=document.createElement('span');badge.className='tag-verified-badge';badge.textContent='✓';badge.setAttribute('aria-label','Этот тег верифицирован Кисмуром');tagNode.append(badge);}}
+  openChat=async function(person){await oldOpenChat76(person);const id=selected?.id||person?.id;if($76('chatCustomTag')){$76('chatCustomTag').classList.add('hidden');$76('chatCustomTag').replaceChildren();}if(id){try{const r=await db.from('profiles').select('custom_tag,is_verified,tag_verified,tag_color').eq('id',id).maybeSingle();if(!r.error&&r.data){const title=$76('chatName')?.parentElement;addProfileVerifiedBadge77(title,!!r.data.is_verified,$76('chatName'));decorateTagNode77($76('chatCustomTag'),r.data);}}catch{}}};
+  const oldOpenPublicProfile76=openPublicProfile;
+  openPublicProfile=async function(id){
+    await oldOpenPublicProfile76(id);
+    const tagNode=$76('publicProfileTag');if(!tagNode)return;
+    tagNode.classList.add('hidden');tagNode.textContent='';tagNode.style.color='';tagNode.style.borderColor='';
+    try{
+      const r=await db.rpc('get_kischat_public_profile',{p_user_id:id});if(r.error)throw r.error;const p=Array.isArray(r.data)?r.data[0]:r.data;if(!p)return;
+      const nameNode=$76('publicProfileName');addProfileVerifiedBadge77(nameNode.parentElement,!!p.is_verified,nameNode);
+      decorateTagNode77(tagNode,p);
+    }catch(e){console.warn('Верификация профиля:',e.message||e);}
+  };
+
+  // Enrich existing chat rows with profile/tag verification metadata.
+  const oldRefreshChatList77=refreshChatList;
+  refreshChatList=async function(){await oldRefreshChatList77();if(!db||!user||!chatRows?.length)return;const ids=chatRows.map(x=>x.other_user_id).filter(Boolean);if(!ids.length)return;try{const r=await db.from('profiles').select('id,custom_tag,is_verified,tag_verified,tag_color').in('id',ids);if(r.error)throw r.error;const map=new Map((r.data||[]).map(x=>[x.id,x]));Array.from($76('chatList')?.querySelectorAll('.chat-user-row')||[]).forEach(line=>{const btn=line.querySelector('.person');const id=btn?.dataset.userId;const p=map.get(id);const title=btn?.querySelector('span:nth-child(2)')?.firstElementChild;if(!p||!title)return;addProfileVerifiedBadge77(title,p.is_verified,title.querySelector('b'));addTagChip76(title,p.custom_tag,p.tag_color,p.tag_verified);});}catch(e){console.warn('Не удалось загрузить верификацию в чатах:',e.message||e);}};
+
+  // Owner-only profile verification manager. Authorization is enforced by SECURITY DEFINER RPCs too.
+  function ensureOwnerVerificationPanel77(){
+    if(!user||String(user.email||'').toLowerCase()!==OWNER_EMAIL.toLowerCase())return;
+    const owner=$76('ownerTools');if(!owner||$76('ownerVerifyTools77'))return;
+    const section=document.createElement('div');section.className='owner-verify-tools';section.id='ownerVerifyTools77';
+    section.innerHTML='<b>✓ Верификация профилей и тегов</b><input id="verifyUsername77" maxlength="20" placeholder="Ник пользователя для проверки"><button type="button" id="verifyLookup77">Найти пользователя</button><div id="verifyTarget77" class="settings-note">Пользователь не выбран.</div><div class="admin-tag-assign78"><b>Выдать тег пользователю</b><input id="adminAssignedTag78" maxlength="20" placeholder="Тег, например VIP"><label>Цвет нового тега <input id="adminAssignedTagColor78" type="color" value="#a78bfa"></label><button type="button" id="adminAssignTag78">Выдать тег бесплатно</button><div id="adminAssignTagStatus78" class="owner-verify-status" role="status"></div><small class="plus-small">Тег выдаётся выбранному пользователю бесплатно. Тег должен быть уникальным.</small></div><label><input id="verifyProfileToggle77" type="checkbox"> Верифицировать профиль</label><label><input id="verifyTagToggle77" type="checkbox"> Верифицировать тег</label><label>Цвет тега <input id="verifyTagColor77" type="color" value="#a78bfa"></label><button type="button" id="verifySave77">Сохранить верификацию</button><div id="verifyStatus77" class="owner-verify-status" role="status"></div>';
+    owner.append(section);
+    let target=null;
+    $76('verifyLookup77').addEventListener('click',async()=>{
+      const status=$76('verifyStatus77');const btn=$76('verifyLookup77');const nick=$76('verifyUsername77').value.trim();
+      if(!nick){status.textContent='Введи ник пользователя.';return;}
+      btn.disabled=true;status.textContent='Ищем профиль…';
+      try{const r=await db.rpc('admin_lookup_kischat_user',{p_username:nick});if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;if(!row){target=null;$76('verifyTarget77').textContent='Пользователь не найден.';status.textContent='Проверь ник и попробуй снова.';return;}target=row;$76('verifyTarget77').textContent=(row.display_name||row.username)+' · @'+row.username+(row.custom_tag?' · ['+row.custom_tag+']':' · без тега');$76('adminAssignedTag78').value=row.custom_tag||'';$76('adminAssignedTagColor78').value=/^#[0-9a-f]{6}$/i.test(row.tag_color||'')?row.tag_color:'#a78bfa';$76('verifyProfileToggle77').checked=!!row.is_verified;$76('verifyTagToggle77').checked=!!row.tag_verified;$76('verifyTagToggle77').disabled=!row.custom_tag;$76('verifyTagColor77').value=/^#[0-9a-f]{6}$/i.test(row.tag_color||'')?row.tag_color:'#a78bfa';status.textContent='Профиль найден. Измени настройки и нажми «Сохранить верификацию».';}
+      catch(e){target=null;status.textContent=e.message||'Не удалось найти пользователя.';}
+      finally{btn.disabled=false;}
+    });
+    $76('adminAssignTag78').addEventListener('click',async()=>{
+      const status=$76('adminAssignTagStatus78');const btn=$76('adminAssignTag78');
+      if(!target){status.textContent='Сначала найди пользователя по нику.';return;}
+      const tag=$76('adminAssignedTag78').value.trim();
+      if(!tag){status.textContent='Введи тег для выдачи.';return;}
+      btn.disabled=true;status.textContent='Выдаём тег…';
+      try{
+        const color=$76('adminAssignedTagColor78').value;
+        const r=await db.rpc('admin_assign_kischat_tag',{p_user_id:target.user_id,p_tag:tag,p_tag_color:color});
+        if(r.error)throw r.error;
+        const result=Array.isArray(r.data)?r.data[0]:r.data;
+        target={...target,custom_tag:result?.custom_tag||tag.replace(/^\[|\]$/g,'' ).toUpperCase(),tag_verified:false,tag_color:result?.tag_color||color};
+        $76('adminAssignedTag78').value=target.custom_tag;
+        $76('verifyTagToggle77').checked=false;
+        $76('verifyTagToggle77').disabled=false;
+        $76('verifyTagColor77').value=target.tag_color;
+        $76('verifyTarget77').textContent=(target.display_name||target.username)+' · @'+target.username+' · ['+target.custom_tag+']';
+        status.textContent='Тег ['+target.custom_tag+'] выдан пользователю @'+target.username+' бесплатно.';
+        showSystemNotice('Кисмур выдал тег ['+target.custom_tag+'] пользователю @'+target.username);
+        await refreshCurrentSearch();await refreshChatList();
+        if(user.id===target.user_id){
+          const own=await db.from('profiles').select('id,username,display_name,avatar_url,avatar_frame_id,show_email,emoji_status,custom_tag,is_verified,tag_verified,tag_color').eq('id',user.id).single();
+          if(!own.error){myProfile=own.data;updateMyProfileDisplay();}
+        }
+        if(selected?.id===target.user_id){
+          decorateTagNode77($76('chatCustomTag'),target);
+        }
+      }catch(e){status.textContent=e.message||'Не удалось выдать тег.';}
+      finally{btn.disabled=false;}
+    });
+    $76('verifySave77').addEventListener('click',async()=>{
+      const status=$76('verifyStatus77');const btn=$76('verifySave77');if(!target){status.textContent='Сначала найди пользователя.';return;}
+      btn.disabled=true;status.textContent='Сохраняем…';
+      try{const r=await db.rpc('admin_set_kischat_verification',{p_user_id:target.user_id,p_profile_verified:$76('verifyProfileToggle77').checked,p_tag_verified:$76('verifyTagToggle77').checked,p_tag_color:$76('verifyTagColor77').value});if(r.error)throw r.error;target={...target,is_verified:$76('verifyProfileToggle77').checked,tag_verified:$76('verifyTagToggle77').checked,tag_color:$76('verifyTagColor77').value};status.textContent='Верификация сохранена!';showSystemNotice('Настройки верификации обновлены для @'+target.username);await refreshCurrentSearch();await refreshChatList();if(user.id===target.user_id){const own=await db.from('profiles').select('id,username,display_name,avatar_url,avatar_frame_id,show_email,emoji_status,custom_tag,is_verified,tag_verified,tag_color').eq('id',user.id).single();if(!own.error){myProfile=own.data;updateMyProfileDisplay();}}if(selected?.id===target.user_id){const title=$76('chatName')?.parentElement;addProfileVerifiedBadge77(title,target.is_verified,$76('chatName'));const tag=$76('chatCustomTag');if(tag){tag.style.color=target.tag_color||'';tag.style.borderColor=target.tag_color||'';tag.title=target.tag_verified?'Этот тег верифицирован Кисмуром':'';}}}
+      catch(e){status.textContent=e.message||'Не удалось сохранить верификацию.';}
+      finally{btn.disabled=false;}
+    });
+  }
+  const oldStart77=start;
+  start=async function(){await oldStart77();ensureOwnerVerificationPanel77();};
+
+  // Media controls. Private Storage paths are scoped to conversation/user.
+  const attachmentMenu=$76('attachmentMenu');
+  const imageInput=document.createElement('input');imageInput.type='file';imageInput.accept='image/png,image/jpeg,image/webp,image/gif';imageInput.hidden=true;imageInput.id='beta76ImageInput';document.body.append(imageInput);
+  const videoInput=document.createElement('input');videoInput.type='file';videoInput.accept='video/mp4,video/webm,video/quicktime,video/3gpp';videoInput.hidden=true;videoInput.id='beta76VideoInput';document.body.append(videoInput);
+  $76('openImagePicker').onclick=()=>{attachmentMenu.classList.add('hidden');imageInput.click();};
+  $76('openVideoPicker').onclick=()=>{attachmentMenu.classList.add('hidden');videoInput.click();};
+  const submitButton=$76('composer').querySelector('button[type="submit"]');
+  async function sendAttachment76(file,type){
+    if(!file||!active||!user){setSendStatus('Сначала открой переписку.','error');return;}
+    const limit=type==='image'?MAX_IMAGE:type==='video'?MAX_VIDEO:MAX_AUDIO;
+    if(file.size>limit){setSendStatus('Файл слишком большой. Лимит: '+Math.round(limit/1024/1024)+' МБ.','error');return;}
+    const allowed=type==='image'?/^image\/(png|jpeg|webp|gif)$/.test(file.type):type==='video'?/^video\/(mp4|webm|quicktime|3gpp)$/.test(file.type):/^audio\/(webm|ogg|mp4|mpeg|wav|aac)$/.test(file.type);
+    if(!allowed){setSendStatus('Этот формат файла не поддерживается.','error');return;}
+    if(sendInProgress)return;
+    sendInProgress=true;submitButton.disabled=true;const original=submitButton.textContent;let uploadedPath=null;
+    try{
+      const fee=await getComposerFeeInfo();currentComposerFee=fee.price;
+      if(fee.price>0){if(fee.balance<fee.price){setSendStatus('У вас нет KisCoins для отправки этого сообщения.','error');try{await refreshEconomyUI();}catch{}return;}const ok=await askPaidSendConfirmation(fee.price,fee.balance);if(!ok){setSendStatus('Отправка отменена.');return;}}
+      submitButton.textContent='Загружаем…';setSendStatus('Загружаем файл…');
+      // Supabase Storage object keys must use safe ASCII characters. Keep the
+      // original filename only as message metadata; never put Cyrillic/spaces
+      // from File.name into the Storage path.
+      const displayName=String(file.name||('media-'+Date.now())).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,180);
+      const extensionByMime={
+        'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif',
+        'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/3gpp':'3gp',
+        'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3','audio/wav':'wav','audio/aac':'aac'
+      };
+      const ext=extensionByMime[file.type]||'bin';
+      const storageName=crypto.randomUUID()+'.'+ext;
+      uploadedPath=active+'/'+user.id+'/'+storageName;
+      const up=await db.storage.from('kischat-attachments').upload(uploadedPath,file,{cacheControl:'3600',upsert:false,contentType:file.type});if(up.error)throw up.error;
+      const labels={image:'📷 Фото',video:'🎬 Видео',audio:'🎤 Голосовое сообщение'};
+      const replyId=replyTarget?.id||null;
+      const sent=await db.rpc('send_kischat_attachment',{p_conversation_id:active,p_object_path:uploadedPath,p_attachment_type:type,p_file_name:displayName,p_file_size:file.size,p_reply_to_message_id:replyId});if(sent.error)throw sent.error;
+      let message=Array.isArray(sent.data)?sent.data[0]:sent.data;if(typeof message==='string'){try{message=JSON.parse(message);}catch{}}
+      clearReplyTarget();if(message?.id)addMessage(message);else await loadActiveMessages();
+      await refreshChatList();try{await refreshEconomyUI();}catch{}await refreshComposerFee();setSendStatus(labels[type]+' отправлено!','success');
+    }catch(e){if(uploadedPath){try{await db.storage.from('kischat-attachments').remove([uploadedPath]);}catch{}}setSendStatus('Не удалось отправить файл: '+(e.message||e),'error');}
+    finally{sendInProgress=false;submitButton.disabled=false;submitButton.textContent=original;}
+  }
+  imageInput.addEventListener('change',()=>{const f=imageInput.files?.[0];imageInput.value='';if(f)sendAttachment76(f,'image');});
+  videoInput.addEventListener('change',()=>{const f=videoInput.files?.[0];videoInput.value='';if(f)sendAttachment76(f,'video');});
+  async function startVoice76(){
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setSendStatus('Запись голосовых недоступна в этом браузере. Открой сайт по HTTPS.','error');return;}
+    try{
+      mediaStream76=await navigator.mediaDevices.getUserMedia({audio:true});
+      const preferred=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'];voiceMime76=preferred.find(x=>MediaRecorder.isTypeSupported?.(x))||'';
+      mediaRecorder76=voiceMime76?new MediaRecorder(mediaStream76,{mimeType:voiceMime76}):new MediaRecorder(mediaStream76);
+      voiceParts76=[];mediaRecorder76.ondataavailable=e=>{if(e.data&&e.data.size)voiceParts76.push(e.data);};
+      mediaRecorder76.onstop=async()=>{mediaStream76?.getTracks().forEach(t=>t.stop());mediaStream76=null;const blob=new Blob(voiceParts76,{type:mediaRecorder76.mimeType||'audio/webm'});const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';const f=new File([blob],'voice-'+Date.now()+'.'+ext,{type:blob.type||'audio/webm'});if(f.size>900)await sendAttachment76(f,'audio');else setSendStatus('Запись слишком короткая. Попробуй ещё раз.','error');$76('toggleVoiceRecord').textContent='🎙 Записать голосовое';$76('toggleVoiceRecord').classList.remove('voice-recording-active');};
+      mediaRecorder76.start(250);$76('toggleVoiceRecord').textContent='⏹ Остановить запись';$76('toggleVoiceRecord').classList.add('voice-recording-active');setSendStatus('Идёт запись голосового… Нажми «Остановить запись», когда закончишь.');
+    }catch(e){mediaStream76?.getTracks().forEach(t=>t.stop());mediaStream76=null;setSendStatus('Не удалось начать запись: '+(e.message||e),'error');}
+  }
+  $76('toggleVoiceRecord').onclick=()=>{if(mediaRecorder76&&mediaRecorder76.state==='recording')mediaRecorder76.stop();else startVoice76();};
+
+  function renderAttachment76(bubble,m){
+    if(!m?.attachment_path||bubble.querySelector('.kischat-attachment'))return;
+    const holder=document.createElement('div');holder.className='media-caption';holder.textContent=m.attachment_name||({image:'Фото',video:'Видео',audio:'Голосовое сообщение'}[m.attachment_type]||'Вложение');
+    const time=bubble.querySelector('.time');if(time)time.insertAdjacentElement('beforebegin',holder);else bubble.append(holder);
+    const media=document.createElement(m.attachment_type==='image'?'img':m.attachment_type==='video'?'video':'audio');media.className='kischat-attachment '+m.attachment_type;
+    if(m.attachment_type==='image'){media.alt=m.attachment_name||'Изображение';media.loading='lazy';}
+    else{media.controls=true;if(m.attachment_type==='video'){media.playsInline=true;media.preload='metadata';}else media.preload='none';}
+    if(time)time.insertAdjacentElement('beforebegin',media);else bubble.append(media);
+    db.storage.from('kischat-attachments').createSignedUrl(m.attachment_path,3600).then(r=>{if(r.error)throw r.error;media.src=r.data.signedUrl;}).catch(e=>{holder.textContent='Не удалось загрузить вложение: '+(e.message||e);media.remove();});
+  }
+
+  // Message context menu for right-click (desktop) and long-press (touch).
+  const contextMenu=document.createElement('div');contextMenu.className='message-context-menu hidden';contextMenu.id='messageContextMenu';
+  contextMenu.innerHTML='<button type="button" data-action="reply">↩ Ответить</button><button type="button" data-action="edit">✎ Изменить сообщение</button><button type="button" data-action="favorite">☆ В избранное</button><button type="button" data-action="reactions">😊 Реакции</button><div class="context-reactions hidden" id="contextReactions76"></div><button type="button" data-action="pin">📌 Закрепить</button><button type="button" data-action="delete" class="danger">🗑 Удалить у всех</button>';
+  document.body.append(contextMenu);
+  const reactionsHost=$76('contextReactions76');EMOJIS76.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.title='Поставить '+emoji;b.addEventListener('click',()=>toggleReaction76(emoji));reactionsHost.append(b);});
+  function hideContext76(){contextMenu.classList.add('hidden');contextMenu.querySelector('#contextReactions76').classList.add('hidden');contextTarget76=null;}
+  function showContext76(node,x,y){const m=node?._kischatMessage||messageCache.get(String(node?.dataset?.id||''));if(!m||m.message_type==='system')return;contextTarget76={node,message:m};contextMenu._kischatMessage=m;contextMenu._kischatNode=node;const del=contextMenu.querySelector('[data-action="delete"]');del.classList.toggle('hidden',m.sender_id!==user?.id);contextMenu.querySelector('[data-action="pin"]').textContent=m.is_pinned?'📌 Открепить':'📌 Закрепить';contextMenu.classList.remove('hidden');contextMenu.querySelector('#contextReactions76').classList.add('hidden');const w=contextMenu.offsetWidth,h=contextMenu.offsetHeight;contextMenu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';contextMenu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';}
+  document.addEventListener('contextmenu',e=>{const node=e.target.closest('#messages .bubble[data-id]');if(!node)return;e.preventDefault();showContext76(node,e.clientX,e.clientY);});
+  let longPressTarget76=null;
+  document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const node=e.target.closest('#messages .bubble[data-id]');if(!node)return;clearTimeout(contextTimer76);longPressTarget76=node;contextTimer76=setTimeout(()=>{showContext76(node,e.clientX,e.clientY);longPressTarget76=null;},560);},{passive:true});
+  document.addEventListener('pointermove',()=>{clearTimeout(contextTimer76);},{passive:true});
+  document.addEventListener('pointerup',()=>{clearTimeout(contextTimer76);},{passive:true});
+  document.addEventListener('pointercancel',()=>{clearTimeout(contextTimer76);},{passive:true});
+  document.addEventListener('pointerdown',e=>{if(!contextMenu.contains(e.target))hideContext76();});
+  async function toggleReaction76(emoji){if(!contextTarget76)return;const id=contextTarget76.message.id;try{const r=await db.rpc('toggle_kischat_reaction',{p_message_id:id,p_emoji:emoji});if(r.error)throw r.error;hideContext76();await beta74RefreshConversation();}catch(e){hideContext76();setSendStatus(e.message||'Не удалось поставить реакцию.','error');}}
+  contextMenu.querySelector('[data-action="reactions"]').onclick=()=>reactionsHost.classList.toggle('hidden');
+  contextMenu.querySelector('[data-action="reply"]').onclick=()=>{if(contextTarget76)setReplyTarget(contextTarget76.message);hideContext76();};
+  contextMenu.querySelector('[data-action="pin"]').onclick=async()=>{if(!contextTarget76)return;const id=contextTarget76.message.id;const btn=contextMenu.querySelector('[data-action="pin"]');btn.disabled=true;try{const r=await db.rpc('toggle_kischat_message_pin',{p_message_id:id});if(r.error)throw r.error;const value=Array.isArray(r.data)?r.data[0]:r.data;const pinned=typeof value==='boolean'?value:!!value?.is_pinned;const m=messageCache.get(String(id));if(m){m.is_pinned=pinned;const node=document.querySelector('#messages .bubble[data-id="'+CSS.escape(String(id))+'"]');if(node){node._kischatMessage=m;decorateBubble76(node,m);}}setSendStatus(pinned?'Сообщение закреплено.':'Сообщение откреплено.','success');hideContext76();}catch(e){setSendStatus(e.message||'Не удалось закрепить сообщение.','error');hideContext76();}finally{btn.disabled=false;}};
+  contextMenu.querySelector('[data-action="delete"]').onclick=async()=>{if(!contextTarget76)return;const m=contextTarget76.message;if(m.sender_id!==user?.id){hideContext76();return;}if(!confirm('Удалить это сообщение у всех участников?'))return;const btn=contextMenu.querySelector('[data-action="delete"]');btn.disabled=true;try{const r=await db.rpc('delete_kischat_message_for_everyone',{p_message_id:m.id});if(r.error)throw r.error;const path=typeof r.data==='string'?r.data:(Array.isArray(r.data)?r.data[0]:r.data?.attachment_path);if(path){try{await db.storage.from('kischat-attachments').remove([path]);}catch(e){console.warn('Файл остался в закрытом хранилище:',e.message||e);}}document.querySelector('#messages .bubble[data-id="'+CSS.escape(String(m.id))+'"]')?.remove();messageCache.delete(String(m.id));hideContext76();setSendStatus('Сообщение удалено у всех.','success');await refreshChatList();}catch(e){hideContext76();setSendStatus(e.message||'Не удалось удалить сообщение.','error');}finally{btn.disabled=false;}};
+
+  function decorateBubble76(node,m){
+    if(!node||!m)return;
+    node.querySelector('.pinned-label')?.remove();
+    if(m.is_pinned){const flag=document.createElement('div');flag.className='pinned-label';flag.textContent='📌 Закреплено';node.insertBefore(flag,node.firstChild);}
+    node._kischatMessage=m;
+    renderAttachment76(node,m);
+  }
+  const oldRenderExtras76=beta74RenderMessageExtras;
+  beta74RenderMessageExtras=function(bubble,messageId){
+    if(!bubble||!messageId)return;
+    bubble.querySelector('.reaction-row')?.remove();bubble.querySelector('.poll-card')?.remove();
+    const rows=beta74Reactions.get(String(messageId))||[];
+    if(rows.length){const row=document.createElement('div');row.className='reaction-row';rows.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='reaction-chip'+(x.reacted_by_me?' mine':'');b.textContent=x.emoji+(x.reaction_count?' '+x.reaction_count:'');b.title=x.reacted_by_me?'Убрать реакцию':'Реакция';b.onclick=async()=>{try{const r=await db.rpc('toggle_kischat_reaction',{p_message_id:messageId,p_emoji:x.emoji});if(r.error)throw r.error;await beta74RefreshConversation();}catch(e){setSendStatus(e.message||'Не удалось обновить реакцию.','error');}};row.append(b);});const time=bubble.querySelector('.time');if(time)time.insertAdjacentElement('afterend',row);else bubble.append(row);}
+    const poll=beta74Polls.get(String(messageId));if(poll)bubble.append(beta74RenderPoll(poll));
+  };
+  const oldAddMessage76=addMessage;
+  addMessage=function(m){oldAddMessage76(m);if(!m||m.message_type==='system')return;const node=document.querySelector('#messages .bubble[data-id="'+CSS.escape(String(m.id))+'"]');if(node){node._kischatMessage=m;decorateBubble76(node,m);}};
+  const oldUpdateReceipt76=updateMessageReceipt;
+  updateMessageReceipt=function(m){oldUpdateReceipt76(m);if(m?.id){const node=document.querySelector('#messages .bubble[data-id="'+CSS.escape(String(m.id))+'"]');if(node){const merged=node._kischatMessage||m;Object.assign(merged,m);decorateBubble76(node,merged);}}};
+
+  // Receive deletes from the other participant and pin updates via the existing UPDATE stream.
+  async function setupDeleteSync76(){
+    if(deleteChannel76){try{await db.removeChannel(deleteChannel76);}catch{}deleteChannel76=null;}
+    if(!db||!user)return;
+    deleteChannel76=db.channel('kischat-delete-sync-'+user.id).on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},payload=>{const id=payload.old?.id;if(!id)return;document.querySelector('#messages .bubble[data-id="'+CSS.escape(String(id))+'"]')?.remove();messageCache.delete(String(id));}).subscribe();
+  }
+  const oldStart76=start;
+  start=async function(){await oldStart76();if(!user||!db)return;ensureTagCreator76();if($76('customTagInput')){$76('customTagInput').value=myProfile?.custom_tag||'';updateTagPreview76();}await setupDeleteSync76();};
+  const oldStop76=stopAccountRuntime;
+  stopAccountRuntime=async function(){if(deleteChannel76){try{await db.removeChannel(deleteChannel76);}catch{}deleteChannel76=null;}if(mediaRecorder76&&mediaRecorder76.state==='recording'){try{mediaRecorder76.stop();}catch{}}mediaStream76?.getTracks().forEach(t=>t.stop());mediaStream76=null;oldStop76();};
+})();
+</script>
+
+<!-- beta8.0.js is not part of this build; enhancements live in enhance.js -->
+
+<script>
+(()=>{
+ const app=document.getElementById('appView');
+ const back=document.getElementById('mobileBackToChats');
+ const isMobile=()=>window.matchMedia('(max-width:720px)').matches;
+ function showChatOnMobile(){if(isMobile())app?.classList.add('mobile-chat-open');}
+ function showListOnMobile(){app?.classList.remove('mobile-chat-open');}
+ back?.addEventListener('click',showListOnMobile);
+ const originalOpen=window.openChat;
+ if(typeof originalOpen==='function')window.openChat=async function(person){const result=await originalOpen(person);showChatOnMobile();return result};
+ document.getElementById('openSettings')?.addEventListener('click',()=>{if(isMobile())showListOnMobile()});
+ document.getElementById('closeSettings')?.addEventListener('click',()=>{if(isMobile())showListOnMobile()});
+ document.getElementById('settingsOverlay')?.addEventListener('click',e=>{if(e.target.id==='settingsOverlay'&&isMobile())showListOnMobile()});
+ document.getElementById('logout')?.addEventListener('click',showListOnMobile);
+ window.addEventListener('resize',()=>{if(!isMobile())app?.classList.remove('mobile-chat-open')});
+})();
+</script>
+
+
+<script>
+(()=>{
+ const SNOW_KEY='kischat_winter_snow_enabled_v1';
+ const CHANGE_KEY='kischat_release_notes_beta90_v1_seen';
+ const NOTES_ENABLED_KEY='kischat_release_notes_enabled_v1';
+ const snow=document.createElement('div');snow.id='kisWinterSnow';snow.setAttribute('aria-hidden','true');document.body.appendChild(snow);
+ const enabled=()=>localStorage.getItem(SNOW_KEY)!=='0';
+ function renderSnow(){snow.replaceChildren();snow.hidden=!enabled();if(!enabled())return;for(let i=0;i<5;i++){const f=document.createElement('span');f.className='kis-snowflake';f.textContent='❄';f.style.left=(Math.random()*100)+'%';f.style.fontSize=(8+Math.random()*7)+'px';f.style.opacity=(.35+Math.random()*.3).toFixed(2);f.style.animationDuration=(14+Math.random()*12)+'s';f.style.animationDelay=(-Math.random()*24)+'s';f.style.setProperty('--drift',((Math.random()-.5)*90)+'px');snow.appendChild(f);}}
+ renderSnow();
+ const modal=document.createElement('div');modal.id='kisHolidayModal';modal.hidden=true;
+ modal.innerHTML='<section class="kis-holiday-card" role="dialog" aria-modal="true" aria-labelledby="kisHolidayTitle"><div style="font-size:34px">🎄 ✨ 🎁</div><h2 id="kisHolidayTitle">Новогодние сюрпризы</h2><div class="kis-holiday-sub" style="margin-top:8px;font-size:14px;color:#e4e8f7">Раздадим подарки к Новому году! 🎁</div><div class="kis-holiday-count" id="kisHolidayCount" aria-live="off"></div><div class="kis-holiday-sub" id="kisHolidayDate"></div><button type="button" class="kis-holiday-close" id="kisHolidayClose">Понятно</button></section>';
+ document.body.appendChild(modal);
+ const now=new Date();let target=new Date(now.getFullYear()+1,0,1,0,0,0);const count=document.getElementById('kisHolidayCount');const dateLabel=document.getElementById('kisHolidayDate');
+ function tickCountdown(){let ms=Math.max(0,target.getTime()-Date.now());const day=Math.floor(ms/86400000);ms-=day*86400000;const hour=Math.floor(ms/3600000);ms-=hour*3600000;const minute=Math.floor(ms/60000);ms-=minute*60000;const second=Math.floor(ms/1000);const values=[[day,'дней'],[hour,'часов'],[minute,'минут'],[second,'секунд']];count.innerHTML=values.map(([v,label])=>'<span>'+String(v).padStart(2,'0')+'<small>'+label+'</small></span>').join('');dateLabel.textContent='До Нового года · 1 января '+target.getFullYear();}
+ tickCountdown();setInterval(tickCountdown,1000);
+ function openHoliday(){modal.hidden=false}function closeHoliday(){modal.hidden=true}
+ document.getElementById('kisHolidayClose').addEventListener('click',closeHoliday);modal.addEventListener('click',e=>{if(e.target===modal)closeHoliday()});
+ const notes=document.createElement('div');notes.id='kisReleaseNotesModal';notes.hidden=true;notes.style.cssText='position:fixed;inset:0;z-index:999;background:#05040bd9;display:grid;place-items:center;padding:18px';notes.innerHTML='<section class="kis-holiday-card" role="dialog" aria-modal="true" aria-labelledby="kisReleaseNotesTitle"><h2 id="kisReleaseNotesTitle">Изменения KisChat</h2><div class="kis-holiday-list"><ul><li>Полностью новый интерфейс с меню настроек по разделам</li><li>Быстрый поиск по настройкам и чатам</li><li>Избранные сообщения и кнопка перехода вниз</li><li>Улучшенные модальные окна, меню вложений и мобильная навигация</li><li>Установка как приложение (PWA) и уведомления</li></ul></div><button type="button" class="kis-holiday-close" id="kisReleaseNotesClose">Круто!</button></section>';document.body.appendChild(notes);
+ function closeNotes(){notes.hidden=true}document.getElementById('kisReleaseNotesClose').addEventListener('click',closeNotes);notes.addEventListener('click',e=>{if(e.target===notes)closeNotes()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeHoliday();closeNotes()}});
+ document.querySelectorAll('.logo').forEach((logo,index)=>{const wrap=document.createElement('span');wrap.className='kis-logo-wrap';logo.parentNode.insertBefore(wrap,logo);wrap.appendChild(logo);const b=document.createElement('button');b.type='button';b.className='kis-snow-trigger';b.setAttribute('aria-label','Новогодние сюрпризы');b.title='Новогодние сюрпризы';b.textContent='❄';b.addEventListener('click',openHoliday);wrap.appendChild(b);if(index===0){const hint=document.createElement('span');hint.className='kis-snow-hint';hint.textContent='Пссс... нажми на снежинку';wrap.appendChild(hint);}});
+ const toggle=document.getElementById('kisWinterSnowToggle');if(toggle){toggle.checked=enabled();toggle.addEventListener('change',()=>{localStorage.setItem(SNOW_KEY,toggle.checked?'1':'0');renderSnow();});}
+ const notesToggle=document.getElementById('kisReleaseNotesToggle');const notesEnabled=()=>localStorage.getItem(NOTES_ENABLED_KEY)!=='0';if(notesToggle){notesToggle.checked=notesEnabled();notesToggle.addEventListener('change',()=>localStorage.setItem(NOTES_ENABLED_KEY,notesToggle.checked?'1':'0'));}
+ try{if(notesEnabled()&&localStorage.getItem(CHANGE_KEY)!=='1'){notes.hidden=false;localStorage.setItem(CHANGE_KEY,'1');}}catch(e){}
+})();
+</script>
+
+
+<div id="kisClickerOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="kisClickerTitle">
+ <div class="kis-clicker-modal">
+  <div class="kis-clicker-head"><h2 id="kisClickerTitle">🖱️ KisChat кликер</h2><button type="button" id="kisClickerClose" class="settings-close">Закрыть</button></div>
+  <div class="kis-clicker-muted">Каждое нажатие добавляет один клик в твой счёт. Результаты видны администратору.</div>
+  <div class="kis-clicker-count" id="kisClickerCount">0</div>
+  <button type="button" class="kis-clicker-tap" id="kisClickerTap">👆 КЛИК!</button>
+  <div class="kis-clicker-muted" id="kisClickerStatus" role="status"></div>
+  <section id="kisClickerAdmin" hidden>
+   <hr style="border-color:#393442;margin:18px 0">
+   <b>👑 Результаты игроков</b>
+   <div class="kis-clicker-muted">Список виден только администратору.</div>
+   <div id="kisClickerAdminList" class="kis-clicker-list">Загрузка…</div>
+   <button type="button" id="kisClickerRefresh" class="subtle-btn" style="width:100%;margin-top:10px">Обновить результаты</button>
+  </section>
+ </div>
+</div>
+<script>
+(()=> {
+ const $c=id=>document.getElementById(id);
+ let clicks=0, busy=false, ready=false;
+ function setStatus(s){$c('kisClickerStatus').textContent=s;}
+ function show(){ $c('kisClickerOverlay').hidden=false; }
+ function hide(){ $c('kisClickerOverlay').hidden=true; }
+ async function refreshMine(){
+   const r=await db.from('kischat_clicker_scores').select('clicks').eq('user_id',user.id).maybeSingle();
+   if(r.error)throw r.error;
+   clicks=Number(r.data?.clicks||0);$c('kisClickerCount').textContent=clicks.toLocaleString('ru-RU');
+ }
+ async function adminLoad(){
+   if((user?.email||'').toLowerCase()!==OWNER_EMAIL.toLowerCase())return;
+   const box=$c('kisClickerAdminList');box.textContent='Загрузка…';
+   const r=await db.from('kischat_clicker_scores').select('user_id,username,display_name,clicks,updated_at').order('clicks',{ascending:false}).limit(200);
+   if(r.error){box.textContent='Не удалось загрузить: '+r.error.message;return;}
+   box.replaceChildren();
+   if(!r.data?.length){box.textContent='Пока нет результатов.';return;}
+   r.data.forEach((row,i)=>{
+     const line=document.createElement('div');line.className='kis-clicker-row';
+     const who=document.createElement('span');who.textContent=(i+1)+'. '+(row.display_name||row.username||'Пользователь')+(row.username?' (@'+row.username+')':'');
+     const count=document.createElement('b');count.textContent=Number(row.clicks||0).toLocaleString('ru-RU')+' кликов';
+     line.append(who,count);box.append(line);
+   });
+ }
+ async function init(){
+   if(ready||!user||!db)return;
+   ready=true;
+   const button=document.createElement('button');button.type='button';button.id='kisClickerEntry';button.textContent='🖱️ Кликер';
+   const settings=$c('settingsOpen')||$c('logout');
+   if(settings?.parentNode)settings.parentNode.insertBefore(button,settings);else $c('appView')?.append(button);
+   button.addEventListener('click',async()=>{show();setStatus('Загружаем счёт…');try{await refreshMine();setStatus('');}catch(e){setStatus('Сначала нужно применить SQL-миграцию. '+e.message);}});
+   $c('kisClickerClose').addEventListener('click',hide);
+   $c('kisClickerOverlay').addEventListener('click',e=>{if(e.target===$c('kisClickerOverlay'))hide();});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+   $c('kisClickerTap').addEventListener('click',async()=>{
+     if(busy)return;busy=true;$c('kisClickerTap').disabled=true;
+     try{const r=await db.rpc('increment_kischat_clicker');if(r.error)throw r.error;clicks=Number(r.data||clicks+1);$c('kisClickerCount').textContent=clicks.toLocaleString('ru-RU');setStatus('Сохранено!');}
+     catch(e){setStatus('Не удалось сохранить клик. Применена ли SQL-миграция? '+e.message);}
+     finally{busy=false;$c('kisClickerTap').disabled=false;}
+   });
+   const isAdmin=(user.email||'').toLowerCase()===OWNER_EMAIL.toLowerCase();
+   $c('kisClickerAdmin').hidden=!isAdmin;
+   if(isAdmin){$c('kisClickerRefresh').addEventListener('click',adminLoad);await adminLoad();}
+ }
+ const originalStart=start;
+ start=async function(){await originalStart();await init();};
+ // The app may have completed its first start() before this add-on script loads.
+ // Initialize immediately for an already signed-in user; later logins use the wrapper above.
+ if (typeof user !== "undefined" && user && typeof db !== "undefined" && db) {
+   init().catch(error => console.error("KisChat clicker initialization failed:", error));
+ }
+})();
+</script>
+<script src="enhance.js"></script>
+</body>
+</html>
