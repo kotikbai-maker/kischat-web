@@ -4160,27 +4160,45 @@
     } finally { btn.disabled = false; }
   }
 
+  const LG_IMAGE_MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+
+  function lgFileExt(name) {
+    const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    return m ? m[1] : '';
+  }
+
   async function lgUploadFile(file, kind) {
     if (!file) return '';
     const isImage = kind === 'image';
     const max = isImage ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
-    const okTypes = isImage
-      ? ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
-      : ['', 'model/gltf-binary', 'application/octet-stream'];
-    if (!okTypes.includes(file.type || '')) throw new Error(isImage ? 'Изображение должно быть PNG, JPG, WebP или GIF.' : '3D-модель должна быть в формате .glb.');
-    if (file.size > max) throw new Error((isImage ? 'Изображение' : '3D-модель') + ' слишком большой — максимум ' + (isImage ? '5' : '10') + ' МБ.');
-    if (typeof db === 'undefined' || !db || !db.storage) throw new Error('Хранилище файлов недоступно. Проверь подключение.');
+    const name = String(file.name || '');
+    const fileExt = lgFileExt(name);
+    // Windows browsers report .glb as application/octet-stream or empty, and the
+    // storage bucket rejects octet-stream — resolve the canonical MIME by extension.
+    let mime = '';
     let ext = '';
-    if (isImage) ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' })[file.type] || 'png';
-    else {
-      const name = String(file.name || 'model.glb').toLowerCase();
-      if (!name.endsWith('.glb')) throw new Error('3D-модель должна быть в формате .glb.');
+    if (isImage) {
+      const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+      const declared = String(file.type || '').toLowerCase();
+      const byExt = LG_IMAGE_MIME[fileExt] || '';
+      if (allowed.includes(declared)) mime = declared;
+      else if (byExt) mime = byExt;
+      if (!mime) throw new Error('Изображение должно быть PNG, JPG, WebP или GIF.');
+      ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' })[mime];
+    } else {
+      const declared = String(file.type || '').toLowerCase();
+      if (fileExt !== 'glb' && declared !== 'model/gltf-binary') throw new Error('3D-модель должна быть в формате .glb.');
+      mime = 'model/gltf-binary';
       ext = 'glb';
     }
+    if (file.size > max) throw new Error((isImage ? 'Изображение' : '3D-модель') + ' слишком большой — максимум ' + (isImage ? '5' : '10') + ' МБ.');
+    if (typeof db === 'undefined' || !db || !db.storage) throw new Error('Хранилище файлов недоступно. Проверь подключение.');
+    const uploadName = (name && fileExt ? name.slice(0, name.length - fileExt.length - 1) : (isImage ? 'image' : 'model')) + '.' + ext;
+    const uploadFile = new File([file], uploadName, { type: mime, lastModified: file.lastModified || Date.now() });
     const uid = (typeof user !== 'undefined' && user && user.id) ? user.id : 'owner';
     const objectPath = 'limited/' + uid + '/' + lgUuid() + '.' + ext;
     const bucket = db.storage.from(LG_BUCKET);
-    const up = await bucket.upload(objectPath, file, { cacheControl: '31536000', upsert: false, contentType: file.type || (isImage ? 'image/png' : 'model/gltf-binary') });
+    const up = await bucket.upload(objectPath, uploadFile, { cacheControl: '31536000', upsert: false, contentType: mime });
     if (up && up.error) throw up.error;
     const pub = bucket.getPublicUrl(objectPath);
     const url = pub && pub.data && pub.data.publicUrl ? pub.data.publicUrl : '';
