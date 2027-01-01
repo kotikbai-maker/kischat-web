@@ -226,6 +226,39 @@
           <div id="profileStatus" class="settings-status" role="status"></div>
         </section>
 
+        <section class="settings-section" id="limitedGiftsSection">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-gift"/></svg></span>Мои подарки</h3>
+          <p class="settings-lead">Лимитированные цифровые подарки KisChat с уникальными серийными номерами. Покупай за KisCoins, собирай коллекцию и передавай другим пользователям.</p>
+          <div class="lg-subhead">
+            <b class="field-title"><svg class="ic"><use href="#i-sparkles"/></svg> Лимитированные коллекции</b>
+            <button type="button" id="lgRefreshCatalog" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Обновить</span></button>
+          </div>
+          <div id="lgCatalog" class="lg-grid"><div class="settings-note">Загрузка коллекций…</div></div>
+          <div id="lgCatalogStatus" class="settings-status" role="status"></div>
+          <div class="lg-subhead lg-owned-head">
+            <b class="field-title"><svg class="ic"><use href="#i-gift"/></svg> Мои подарки</b>
+            <div class="lg-sort-wrap"><label for="lgSort" class="lg-sort-label">Сортировка</label><select id="lgSort" class="lg-select"><option value="date">По дате получения</option><option value="rarity">По редкости</option></select></div>
+          </div>
+          <div id="lgOwnedSummary" class="settings-note"></div>
+          <div id="lgOwned" class="lg-grid"><div class="settings-note">Загрузка подарков…</div></div>
+          <div id="lgOwnedStatus" class="settings-status" role="status"></div>
+        </section>
+
+        <section class="settings-section" id="limitedMarketSection">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-cart"/></svg></span>Маркетплейс подарков</h3>
+          <p class="settings-lead">Вторичный рынок лимитированных подарков. Выставляй свои экземпляры за KisCoins и покупай редкие серийные номера у других коллекционеров.</p>
+          <div class="lg-subhead">
+            <b class="field-title"><svg class="ic"><use href="#i-sparkles"/></svg> Лоты коллекционеров</b>
+            <div class="lg-sort-wrap">
+              <label for="lgMarketSort" class="lg-sort-label">Сортировка</label>
+              <select id="lgMarketSort" class="lg-select"><option value="new">Сначала новые</option><option value="price_asc">Сначала дешёвые</option><option value="price_desc">Сначала дорогие</option><option value="rarity">По редкости</option></select>
+              <button type="button" id="lgMarketRefresh" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Обновить</span></button>
+            </div>
+          </div>
+          <div id="lgMarket" class="lg-grid"><div class="settings-note">Загрузка маркетплейса…</div></div>
+          <div id="lgMarketStatus" class="settings-status" role="status"></div>
+        </section>
+
         <section class="settings-section">
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-image"/></svg></span>Аватар</h3>
           <p class="settings-lead">Загрузи изображение — оно появится в чатах и профиле.</p>
@@ -358,6 +391,22 @@
               <div class="settings-note">Ссылка откроется у всех пользователей по кнопке «Купить KisCoins» в разделе KisCoins. Если поле пустое, кнопка скрыта.</div>
               <div id="coinBuyUrlStatus" class="settings-status" role="status"></div>
             </div>
+            <div class="admin-coin-tools lg-admin">
+              <b class="field-title"><svg class="ic"><use href="#i-gift"/></svg> Лимитированные подарки</b>
+              <div class="settings-note">Создавай коллекции с тиражом, редкостью и ценой в KisCoins. Запускай и завершай выпуск, следи за продажами и владельцами.</div>
+              <div class="lg-admin-form">
+                <div class="grid-2"><input id="lgAdminTitle" maxlength="80" placeholder="Название коллекции"><select id="lgAdminRarity" class="lg-select"><option value="common">Common — обычный</option><option value="rare">Rare — редкий</option><option value="epic">Epic — эпический</option><option value="legendary">Legendary — легендарный</option><option value="mythic">Mythic — мифический</option></select></div>
+                <textarea id="lgAdminDescription" maxlength="1000" rows="2" placeholder="Описание подарка"></textarea>
+                <div class="grid-3"><input id="lgAdminSupply" type="number" min="1" max="100000" value="100" placeholder="Тираж"><input id="lgAdminPrice" type="number" min="0" max="1000000" value="1000" placeholder="Цена, KisCoins"><input id="lgAdminModelPath" maxlength="2048" placeholder="GLB-модель: ./gifts/crown.glb или URL"></div>
+                <input id="lgAdminImageUrl" maxlength="2048" placeholder="Ссылка на изображение (https://…)">
+                <div class="lg-admin-files"><label>Изображение: <input id="lgAdminImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><label>3D-модель (.glb): <input id="lgAdminModelFile" type="file" accept=".glb,model/gltf-binary"></label></div>
+                <div id="lgAdminEditBanner" class="lg-edit-banner hidden"></div>
+                <div class="row-actions"><button type="button" id="lgAdminCreate">Создать коллекцию</button><button type="button" id="lgAdminCancelEdit" class="subtle-btn hidden">Отменить настройку</button><button type="button" id="lgAdminRefresh" class="subtle-btn">Обновить статистику</button></div>
+                <div id="lgAdminStatus" class="settings-status" role="status"></div>
+              </div>
+              <div id="lgAdminSummary" class="lg-admin-summary"></div>
+              <div id="lgAdminList" class="lg-admin-list"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -467,6 +516,13 @@
       <div id="giftGrid" class="gift-grid">Загрузка подарков…</div>
       <div id="giftStatus" class="settings-status"></div>
     </div>
+  </div>
+</div>
+
+<div id="lgDetailOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lgDetailTitle">
+  <div class="settings-modal compact-modal lg-detail-modal">
+    <div class="settings-head"><div class="settings-head-copy"><h2 id="lgDetailTitle">Подарок</h2><p class="settings-subtitle" id="lgDetailSubtitle">Лимитированный подарок KisChat</p></div><button type="button" id="lgDetailClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg></button></div>
+    <div class="compact-body"><div id="lgDetailBody" class="lg-detail-body"></div></div>
   </div>
 </div>
 
