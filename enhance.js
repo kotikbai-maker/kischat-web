@@ -791,10 +791,11 @@
     const o = opts || {};
     const mv = document.createElement('model-viewer');
     mv.className = className;
-    mv.src = src;
+    mv.setAttribute('src', src);
     mv.setAttribute('alt', alt);
-    mv.setAttribute('camera-controls', '');
-    if (o.rotate !== false) {
+    if (o.controls !== false) mv.setAttribute('camera-controls', '');
+    const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (o.rotate !== false && !reduced) {
       mv.setAttribute('auto-rotate', '');
       mv.setAttribute('rotation-per-second', o.speed || '22deg');
     }
@@ -1319,13 +1320,15 @@
     const isLg = el.classList.contains('lg-model');
     const isHistory = el.classList.contains('gift-history-model');
     const isMessage = el.classList.contains('kischat-gift-message');
+    const isStatus = el.classList.contains('gift-status-model');
     if (isLg) {
       fb.className = el.className + ' model-fallback';
       fb.style.cssText = el.style.cssText;
     } else {
-      fb.className = (isHistory ? 'gift-history-model ' : '') + (isMessage ? 'kischat-gift-message ' : '') + 'model-fallback';
+      fb.className = (isHistory ? 'gift-history-model ' : '') + (isMessage ? 'kischat-gift-message ' : '') + (isStatus ? 'gift-status-model ' : '') + 'model-fallback';
     }
-    fb.textContent = el.dataset.emoji || (isMessage ? '🧸' : '🎁');
+    fb.textContent = el.dataset.emoji || (isMessage || isStatus ? '🧸' : '🎁');
+    if (isStatus) fb.title = el.title || '';
     el.replaceWith(fb);
   }, true);
 
@@ -1374,6 +1377,37 @@
   function kisGiftStatusTitle(st) {
     return 'Подарок у ника: ' + String((st && st.title) || 'Подарок') + (st && st.kind === 'limited' && st.label ? ' · ' + st.label : '');
   }
+  function kisGiftStatusModelSrc(st) {
+    const mp = String((st && st.model_path) || '').trim();
+    if (mp) {
+      if (/^(https?:\/\/|data:|blob:)/i.test(mp)) return mp;
+      if (/^\.{0,2}\//.test(mp)) return mp;
+      if (/^gifts\//i.test(mp)) return './' + mp;
+      const file = mp.split(/[\\/]/).pop().toLowerCase();
+      if (GIFT_FILES.has(file)) return GIFT_BASE + file;
+      return './' + mp.replace(/^\/+/, '');
+    }
+    return giftModelSrc(st, 0);
+  }
+  function kisRenderGiftStatusBadge(node, st) {
+    if (!node || !kisGiftStatusActive(st)) return;
+    const src = kisGiftStatusModelSrc(st);
+    const title = String((st && st.title) || 'Подарок');
+    const label = String((st && st.label) || '').trim();
+    const alt = '3D-модель подарка — ' + title + (label ? ' ' + label : '');
+    const existing = node.querySelector('model-viewer.gift-status-model');
+    if (existing && existing.getAttribute('src') === src && existing.getAttribute('alt') === alt) return;
+    node.replaceChildren();
+    const mv = giftViewer(src, 'gift-status-model', alt, kisGiftStatusEmoji(st), {
+      speed: '26deg',
+      orbit: '24deg 68deg 112%',
+      controls: false,
+      prompt: false
+    });
+    mv.setAttribute('aria-label', alt);
+    mv.title = kisGiftStatusTitle(st);
+    node.append(mv);
+  }
 
   function kisApplyGiftBadgeNode(node, st, host) {
     if (!node) return;
@@ -1381,16 +1415,16 @@
     if (host) host.classList.toggle('has-gift-status', active);
     if (!active) {
       node.classList.add('hidden');
-      node.textContent = '';
+      node.replaceChildren();
       node.removeAttribute('title');
       node.style.removeProperty('--gift-status-color');
       return;
     }
     node.classList.remove('hidden');
-    node.textContent = kisGiftStatusLabel(st);
     node.title = kisGiftStatusTitle(st);
     node.style.setProperty('--gift-status-color', kisGiftStatusColor(st));
     node.dataset.giftKind = st.kind || '';
+    kisRenderGiftStatusBadge(node, st);
   }
 
   function kisApplyOwnGiftStatusToMe() {
@@ -1406,10 +1440,10 @@
     if (!active) return;
     const badge = document.createElement('span');
     badge.className = 'gift-status-badge chat-gift-status';
-    badge.textContent = kisGiftStatusLabel(st);
     badge.title = kisGiftStatusTitle(st);
     badge.style.setProperty('--gift-status-color', kisGiftStatusColor(st));
     badge.dataset.giftKind = st.kind || '';
+    kisRenderGiftStatusBadge(badge, st);
     const mark = nameNode.querySelector('.plus-mark');
     nameNode.insertBefore(badge, mark || null);
   }
@@ -1764,12 +1798,13 @@
     if (giftNode) {
       if (active) {
         giftNode.classList.remove('hidden');
-        giftNode.textContent = kisGiftStatusLabel(kisMyGiftStatus);
         giftNode.title = kisGiftStatusTitle(kisMyGiftStatus);
         giftNode.style.setProperty('--gift-status-color', kisGiftStatusColor(kisMyGiftStatus));
+        giftNode.dataset.giftKind = kisMyGiftStatus.kind || '';
+        kisRenderGiftStatusBadge(giftNode, kisMyGiftStatus);
       } else {
         giftNode.classList.add('hidden');
-        giftNode.textContent = '';
+        giftNode.replaceChildren();
         giftNode.removeAttribute('title');
         giftNode.style.removeProperty('--gift-status-color');
       }
@@ -1821,9 +1856,10 @@
     if (active) {
       const badge = document.createElement('span');
       badge.className = 'gift-status-badge';
-      badge.textContent = kisGiftStatusLabel(kisMyGiftStatus);
       badge.title = kisGiftStatusTitle(kisMyGiftStatus);
       badge.style.setProperty('--gift-status-color', kisGiftStatusColor(kisMyGiftStatus));
+      badge.dataset.giftKind = kisMyGiftStatus.kind || '';
+      kisRenderGiftStatusBadge(badge, kisMyGiftStatus);
       nameRow.append(badge);
     } else if (prof.emoji_status) {
       const em = document.createElement('span');
