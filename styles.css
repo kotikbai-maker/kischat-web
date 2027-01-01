@@ -776,3 +776,21 @@ model-viewer.kischat-gift-message{display:block;width:min(270px,72vw);height:200
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .kis-snowflake{display:none}
 }
+
+/* ---------------------------------------------------- promo keys (KisCoins) */
+.settings-status.ok{color:#86efac}
+.settings-status.error{color:#fca5a5}
+.promo-key-field .plus-key-row{margin-top:4px}
+.key-output-list{white-space:pre-line;line-height:1.75;letter-spacing:.4px}
+.coin-key-tools{margin-top:2px}
+.coin-key-list{display:grid;gap:6px;margin-top:2px;max-height:300px;overflow:auto;padding-right:2px}
+.coin-key-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.coin-key-main{display:grid;gap:2px;min-width:0;flex:1}
+.coin-key-code{font:600 12px var(--mono);letter-spacing:.4px;color:#f5f0ff;overflow-wrap:anywhere}
+.coin-key-main small{font-size:11px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.coin-key-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:3px 7px;border-radius:999px;flex:none;white-space:nowrap}
+.coin-key-badge.active{background:rgba(52,211,153,.14);color:#6ee7b7;border:1px solid rgba(52,211,153,.3)}
+.coin-key-badge.used{background:rgba(167,139,250,.14);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+.coin-key-badge.revoked{background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.28)}
+.coin-key-row .coin-key-revoke{padding:6px 9px;font-size:11px;flex:none}
+.coin-key-empty{font-size:12px;color:var(--muted);padding:8px 2px;line-height:1.4}

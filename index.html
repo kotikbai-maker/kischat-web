@@ -243,6 +243,12 @@
           <p class="settings-lead">Внутренняя валюта KisChat: платные сообщения, рамки, теги и подарки.</p>
           <div class="coin-hero"><span class="coin-hero-ico">🪙</span><div><span class="coin-hero-label">Баланс</span><div class="coin-balance"><span id="coinBalance">0</span> <small>KisCoins</small></div></div></div>
           <div class="settings-note">Монеты тратятся на сообщения пользователям с платным входящим и на рамки аватара. Оплата сообщений сгорает и не переводится получателю.</div>
+          <div class="field promo-key-field">
+            <label for="coinKeyInput">Промокод на KisCoins</label>
+            <div class="plus-key-row"><div class="input-wrap"><svg class="ic input-ico"><use href="#i-key"/></svg><input id="coinKeyInput" maxlength="64" placeholder="KISCOIN-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><button type="button" id="activateCoinKey">Активировать</button></div>
+            <div class="settings-note">Одноразовый ключ от владельца KisChat. Монеты зачисляются на баланс сразу после активации.</div>
+            <div id="coinKeyStatus" class="settings-status" role="status"></div>
+          </div>
           <div class="field">
             <label for="messageFeeInput">Цена входящего сообщения · Plus</label>
             <div class="inline-control"><input id="messageFeeInput" type="number" min="0" max="1000" value="0"><button type="button" id="saveMessageFee">Сохранить цену</button></div>
@@ -329,6 +335,15 @@
               <div class="row-actions"><button type="button" id="adminGrantCoins">Выдать пользователю</button><button type="button" id="adminGrantSelf" class="subtle-btn">Выдать себе</button></div>
               <div class="settings-note">Для выдачи себе отдельный ник вводить не нужно.</div>
               <div id="adminCoinStatus" class="plus-status" role="status"></div>
+            </div>
+            <div class="admin-coin-tools coin-key-tools">
+              <b class="field-title"><svg class="ic"><use href="#i-key"/></svg> Промокоды KisCoins</b>
+              <div class="grid-2"><input id="coinKeyAmount" type="number" min="1" max="1000000" value="100" placeholder="Сколько KisCoins"><input id="coinKeyCount" type="number" min="1" max="50" value="1" placeholder="Сколько ключей"></div>
+              <div class="row-actions"><button type="button" id="createCoinKey">Создать промокоды</button><button type="button" id="copyCoinKey" class="subtle-btn hidden">Скопировать коды</button><button type="button" id="refreshCoinKeys" class="subtle-btn">Обновить список</button></div>
+              <div class="settings-note">Одноразовые ключи формата KISCOIN-XXXX-XXXX-XXXX. Коды показываются один раз — скопируй и передай получателю.</div>
+              <div id="createdCoinKeys" class="key-output key-output-list hidden"></div>
+              <div id="coinKeyAdminStatus" class="settings-status" role="status"></div>
+              <div id="coinKeyList" class="coin-key-list"></div>
             </div>
           </div>
         </section>

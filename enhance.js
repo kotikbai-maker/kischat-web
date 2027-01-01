@@ -179,7 +179,7 @@
   }
 
   /* Rebuild tabs whenever the modal opens or new sections appear. */
-  on($('openSettings'), 'click', () => refreshSettingsUI());
+  on($('openSettings'), 'click', () => { refreshSettingsUI(); if (ownerVisible()) loadCoinKeys(); });
   on($('settingsOverlay'), 'click', (e) => { if (e.target === $('settingsOverlay')) { if ($('settingsSearch')) $('settingsSearch').value = ''; } });
   on($('closeSettings'), 'click', () => { if ($('settingsSearch')) $('settingsSearch').value = ''; });
 
@@ -205,10 +205,203 @@
     mo.observe(sectionsHost, { childList: true });
     const ownerBox = $('ownerTools');
     if (ownerBox) {
-      new MutationObserver(() => refreshSettingsUI()).observe(ownerBox, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(() => {
+        refreshSettingsUI();
+        if (ownerVisible()) loadCoinKeys();
+      }).observe(ownerBox, { attributes: true, attributeFilter: ['class'] });
     }
   }
   refreshSettingsUI('profile');
+
+  /* --------------------------------------------------- promo keys (KisCoins) */
+  function rpcErrorMessage(err) {
+    const msg = String((err && (err.message || err.error_description || err.hint)) || err || '');
+    const code = err && err.code;
+    if (code === 'PGRST202' || /could not find the function|schema cache/i.test(msg)) {
+      return 'Сервер ещё не обновлён. Владельцу нужно один раз выполнить migrations/005_kischat_coin_keys.sql в Supabase SQL Editor.';
+    }
+    if (code === '42501' || /permission denied/i.test(msg)) {
+      return 'Недостаточно прав для этого действия.';
+    }
+    return msg || 'Не получилось. Попробуй ещё раз.';
+  }
+
+  function setStatus(el, text, kind) {
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.remove('ok', 'error');
+    if (kind === 'ok') el.classList.add('ok');
+    if (kind === 'error') el.classList.add('error');
+  }
+
+  const coinKeyInput = $('coinKeyInput');
+  const activateCoinKeyBtn = $('activateCoinKey');
+  async function activateCoinKey() {
+    const input = $('coinKeyInput');
+    const status = $('coinKeyStatus');
+    if (!input || !activateCoinKeyBtn) return;
+    const raw = input.value.trim();
+    if (!raw) {
+      setStatus(status, 'Введи промокод.', 'error');
+      input.focus();
+      return;
+    }
+    activateCoinKeyBtn.disabled = true;
+    setStatus(status, 'Активируем промокод…', '');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      const r = await db.rpc('activate_kischat_coin_key', { p_key: raw });
+      if (r.error) throw r.error;
+      const data = r.data || {};
+      const amount = Number(data.amount || 0);
+      const balance = data.balance != null ? Number(data.balance) : null;
+      let text = 'Промокод активирован: +' + amount.toLocaleString('ru-RU') + ' KisCoins.';
+      if (balance != null) text += ' Баланс: ' + balance.toLocaleString('ru-RU') + ' KisCoins.';
+      setStatus(status, text, 'ok');
+      input.value = '';
+      if (typeof showSystemNotice === 'function') showSystemNotice('Промокод активирован: +' + amount.toLocaleString('ru-RU') + ' KisCoins 🎁');
+      if (typeof launchConfetti === 'function') launchConfetti();
+      if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) { console.warn(e); } }
+    } catch (e) {
+      setStatus(status, rpcErrorMessage(e), 'error');
+    } finally {
+      activateCoinKeyBtn.disabled = false;
+    }
+  }
+  on(activateCoinKeyBtn, 'click', activateCoinKey);
+  on(coinKeyInput, 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); activateCoinKey(); } });
+  on(coinKeyInput, 'input', () => {
+    const status = $('coinKeyStatus');
+    if (status && status.classList.contains('error')) setStatus(status, '', '');
+  });
+
+  let lastCreatedCoinKeys = [];
+  const coinKeyStatusLabels = { active: 'Активен', used: 'Использован', revoked: 'Отозван' };
+
+  function formatKeyDate(v) {
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  }
+
+  async function loadCoinKeys() {
+    const list = $('coinKeyList');
+    if (!list) return;
+    if (typeof db === 'undefined' || !db) return;
+    list.innerHTML = '<div class="coin-key-empty">Загрузка промокодов…</div>';
+    try {
+      const r = await db.rpc('list_kischat_coin_keys');
+      if (r.error) throw r.error;
+      const rows = Array.isArray(r.data) ? r.data : [];
+      list.innerHTML = '';
+      if (!rows.length) {
+        list.innerHTML = '<div class="coin-key-empty">Промокодов пока нет. Создай первый выше.</div>';
+        return;
+      }
+      rows.forEach((row) => {
+        const item = document.createElement('div');
+        item.className = 'coin-key-row';
+        const main = document.createElement('div');
+        main.className = 'coin-key-main';
+        const code = document.createElement('b');
+        code.className = 'coin-key-code';
+        code.textContent = row.hint || 'KISCOIN-••••';
+        const meta = document.createElement('small');
+        const parts = [Number(row.amount || 0).toLocaleString('ru-RU') + ' KisCoins', 'создан ' + formatKeyDate(row.created_at)];
+        if (row.used_at) parts.push('использован ' + formatKeyDate(row.used_at) + (row.used_by_username ? ' · ' + row.used_by_username : ''));
+        if (row.revoked_at) parts.push('отозван ' + formatKeyDate(row.revoked_at));
+        meta.textContent = parts.filter(Boolean).join(' · ');
+        main.append(code, meta);
+        const badge = document.createElement('span');
+        const st = row.status || (row.revoked_at ? 'revoked' : row.used_at ? 'used' : 'active');
+        badge.className = 'coin-key-badge ' + st;
+        badge.textContent = coinKeyStatusLabels[st] || st;
+        item.append(main, badge);
+        if (st === 'active' && row.id) {
+          const revoke = document.createElement('button');
+          revoke.type = 'button';
+          revoke.className = 'subtle-btn coin-key-revoke';
+          revoke.textContent = 'Отозвать';
+          revoke.addEventListener('click', async () => {
+            revoke.disabled = true;
+            try {
+              const rr = await db.rpc('revoke_kischat_coin_key', { p_id: row.id });
+              if (rr.error) throw rr.error;
+              setStatus($('coinKeyAdminStatus'), 'Промокод отозван.', 'ok');
+              await loadCoinKeys();
+            } catch (e) {
+              setStatus($('coinKeyAdminStatus'), rpcErrorMessage(e), 'error');
+              revoke.disabled = false;
+            }
+          });
+          item.append(revoke);
+        }
+        list.append(item);
+      });
+    } catch (e) {
+      list.innerHTML = '';
+      const empty = document.createElement('div');
+      empty.className = 'coin-key-empty';
+      empty.textContent = rpcErrorMessage(e);
+      list.append(empty);
+    }
+  }
+
+  const createCoinKeyBtn = $('createCoinKey');
+  on(createCoinKeyBtn, 'click', async () => {
+    const status = $('coinKeyAdminStatus');
+    const amountEl = $('coinKeyAmount');
+    const countEl = $('coinKeyCount');
+    const amount = Math.floor(Number(amountEl && amountEl.value));
+    const count = Math.floor(Number(countEl && countEl.value));
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) { setStatus(status, 'Количество KisCoins — от 1 до 1 000 000.', 'error'); return; }
+    if (!Number.isFinite(count) || count < 1 || count > 50) { setStatus(status, 'За раз можно создать от 1 до 50 промокодов.', 'error'); return; }
+    createCoinKeyBtn.disabled = true;
+    setStatus(status, 'Создаём промокоды…', '');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      const r = await db.rpc('create_kischat_coin_key', { p_amount: amount, p_count: count });
+      if (r.error) throw r.error;
+      const data = r.data || {};
+      const keys = Array.isArray(data.keys) ? data.keys : [];
+      lastCreatedCoinKeys = keys.map((k) => k.key_code).filter(Boolean);
+      const out = $('createdCoinKeys');
+      if (out) {
+        out.textContent = lastCreatedCoinKeys.join('\n');
+        out.classList.toggle('hidden', lastCreatedCoinKeys.length === 0);
+      }
+      const copyBtn = $('copyCoinKey');
+      if (copyBtn) copyBtn.classList.toggle('hidden', lastCreatedCoinKeys.length === 0);
+      setStatus(status, 'Создано промокодов: ' + (data.count || keys.length) + ' по ' + amount.toLocaleString('ru-RU') + ' KisCoins.', 'ok');
+      await loadCoinKeys();
+    } catch (e) {
+      setStatus(status, rpcErrorMessage(e), 'error');
+    } finally {
+      createCoinKeyBtn.disabled = false;
+    }
+  });
+
+  on($('refreshCoinKeys'), 'click', () => { setStatus($('coinKeyAdminStatus'), '', ''); loadCoinKeys(); });
+
+  on($('copyCoinKey'), 'click', async () => {
+    const status = $('coinKeyAdminStatus');
+    if (!lastCreatedCoinKeys.length) return;
+    try {
+      await navigator.clipboard.writeText(lastCreatedCoinKeys.join('\n'));
+      setStatus(status, 'Коды скопированы в буфер обмена.', 'ok');
+    } catch (e) {
+      const out = $('createdCoinKeys');
+      if (out) {
+        const range = document.createRange();
+        range.selectNodeContents(out);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      setStatus(status, 'Не удалось скопировать автоматически — код выделен, скопируй вручную.', 'error');
+    }
+  });
 
   /* --------------------------------------------- composer auto-grow */
   const ta = $('messageInput');
