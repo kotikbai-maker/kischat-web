@@ -637,11 +637,17 @@
       mv.setAttribute('auto-rotate', '');
       mv.setAttribute('rotation-per-second', o.speed || '22deg');
     }
-    mv.setAttribute('camera-orbit', '25deg 70deg 112%');
-    mv.setAttribute('field-of-view', '28deg');
+    mv.setAttribute('camera-orbit', o.orbit || '28deg 68deg 108%');
+    mv.setAttribute('field-of-view', '27deg');
     mv.setAttribute('disable-zoom', '');
-    mv.setAttribute('shadow-intensity', '0.7');
-    mv.setAttribute('exposure', '1.1');
+    mv.setAttribute('disable-pan', '');
+    mv.setAttribute('tone-mapping', 'aces');
+    mv.setAttribute('environment-image', 'neutral');
+    mv.setAttribute('shadow-intensity', '1');
+    mv.setAttribute('shadow-softness', '0.95');
+    mv.setAttribute('exposure', '1.18');
+    mv.setAttribute('min-camera-orbit', 'auto 20deg 90%');
+    mv.setAttribute('max-camera-orbit', 'auto 110deg 130%');
     mv.setAttribute('interaction-prompt', o.prompt ? 'auto' : 'none');
     if (o.lazy) mv.setAttribute('loading', 'lazy');
     if (emoji) mv.dataset.emoji = emoji;
