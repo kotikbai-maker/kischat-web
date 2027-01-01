@@ -957,7 +957,7 @@
     try {
       const [r, selfRes] = await Promise.all([
         db.rpc('get_kischat_gift_history', { p_user_id: userId }),
-        db.rpc('get_kischat_self_gifts', { p_user_id: userId }).catch(() => ({ data: [] }))
+        Promise.resolve(db.rpc('get_kischat_self_gifts', { p_user_id: userId })).catch(() => ({ data: [] }))
       ]);
       if (r.error) throw r.error;
       host.replaceChildren();
@@ -2508,8 +2508,8 @@
   if (lgDetailOverlay) on(lgDetailOverlay, 'click', (e) => { if (e.target === lgDetailOverlay) lgCloseDetail(); });
   on($('lgAdminCreate'), 'click', lgAdminCreate);
   on($('lgAdminRefresh'), 'click', () => loadLimitedAdmin());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) lgPollNotifications(); });
-  window.addEventListener('focus', () => { lgPollNotifications(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lgPollNotifications(); loadOwnLimitedAppearance(); } });
+  window.addEventListener('focus', () => { lgPollNotifications(); loadOwnLimitedAppearance(); });
 
   // Expose small hooks for tests / other scripts.
   window.kischatLimitedGifts = {
@@ -2550,6 +2550,11 @@
     };
   } else {
     loadCoinBuyLink();
+  }
+  // If the app already finished its first start() before this bundle loaded,
+  // make sure limited gifts (and the worn profile appearance) still initialize.
+  if (typeof user !== 'undefined' && user && typeof db !== 'undefined' && db) {
+    try { startLimitedGifts(); } catch (e) { console.warn('limited gifts', e); }
   }
 
   /* A tiny welcome hint once per browser for the owner-only transparency. */
