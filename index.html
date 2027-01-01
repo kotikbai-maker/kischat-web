@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=kischat-beta12-v4">
+<link rel="stylesheet" href="styles.css?v=kischat-beta13-v1">
 <script type="module" src="vendor/model-viewer.min.js"></script>
 </head>
 <body>
@@ -63,6 +63,7 @@
 <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 20c1.4-3.4 4.3-5 8-5s6.6 1.6 8 5"/><path d="M19 8v6"/><path d="M16 11h6"/></symbol>
 <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.4 11.2a2 2 0 002 1.6h7.8a2 2 0 002-1.5L21 7H6"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.1 0l2.8-2.8a5 5 0 00-7.1-7.1l-1.4 1.4"/><path d="M14 11a5 5 0 00-7.1 0l-2.8 2.8a5 5 0 007.1 7.1l1.4-1.4"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3"/><path d="M14 20h3"/><path d="M20 20h1"/></symbol>
 </svg>
 
 <!-- ===================== AUTH ===================== -->
@@ -103,6 +104,7 @@
         <button type="submit" id="submitAuth" class="btn-primary btn-lg">Войти</button>
       </form>
       <div class="switch"><span id="switchText">Нет аккаунта?</span> <button type="button" class="link" id="switchMode">Зарегистрироваться</button></div>
+      <div class="auth-qr-row"><span>или</span><button type="button" id="openQrLogin" class="auth-qr-btn"><svg class="ic"><use href="#i-qr"/></svg><span>Войти по QR-коду</span></button></div>
       <div class="resend-row"><button type="button" id="resendEmail" class="link hidden">Отправить письмо подтверждения ещё раз</button></div>
       <div id="authStatus" class="status" role="status" aria-live="polite"></div>
     </div>
@@ -200,6 +202,19 @@
         <section class="settings-section">
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-user"/></svg></span>Профиль пользователя</h3>
           <p class="settings-lead">Как тебя видят другие в чатах, поиске и публичном профиле.</p>
+          <div id="profileShowcase" class="profile-showcase">
+            <div class="ps-head"><span>Предпросмотр профиля</span><span class="ps-badge">так видят другие</span></div>
+            <div class="ps-card">
+              <div id="psAvatar" class="avatar ps-avatar">?</div>
+              <div class="ps-copy">
+                <div class="ps-name-row"><b id="psName">Пользователь</b><span id="psEmoji" class="chat-emoji-status"></span><span id="psGift" class="gift-status-badge hidden"></span></div>
+                <div class="ps-username-line"><span id="psUsername">@username</span><span id="psCaption" class="username-caption"></span></div>
+                <div id="psDescription" class="ps-desc"></div>
+              </div>
+            </div>
+            <div class="ps-actions"><button type="button" id="psClearGiftStatus" class="subtle-btn hidden">Убрать статус подарка</button><button type="button" id="psPreviewOpen" class="subtle-btn">Открыть предпросмотр</button></div>
+            <div id="psStatus" class="settings-status"></div>
+          </div>
           <div class="field">
             <label for="displayNameInput">Имя профиля, которое видят другие</label>
             <div class="inline-control"><input id="displayNameInput" maxlength="32" placeholder="Например, Тим"><button type="button" id="saveDisplayName">Изменить</button></div>
@@ -224,6 +239,25 @@
           <label class="email-visibility switch-line"><input id="showEmailToggle" type="checkbox"><span class="switch-ui"></span><span><b>Показывать почту в публичном профиле</b><small>По умолчанию почта скрыта.</small></span></label>
           <div class="section-actions"><button type="button" id="saveProfile" class="btn-primary">Сохранить профиль</button></div>
           <div id="profileStatus" class="settings-status" role="status"></div>
+        </section>
+
+        <section class="settings-section" id="usernameMarketSection">
+          <h3><span class="sec-ico"><svg class="ic"><use href="#i-crown"/></svg></span>Коллекционные ники</h3>
+          <p class="settings-lead">Покупай редкие @ники с подписью под ними, собирай коллекцию и переключайся между ними. Купленный ник сразу становится твоим основным, а все приобретённые ники хранятся в коллекции.</p>
+          <div class="un-collection-head"><b class="field-title"><svg class="ic"><use href="#i-user"/></svg> Моя коллекция ников</b><button type="button" id="usernameCollectionRefresh" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Обновить</span></button></div>
+          <div id="usernameCurrent" class="un-current"></div>
+          <div id="usernameCollection" class="un-collection"><div class="settings-note">Загрузка коллекции…</div></div>
+          <div id="usernameCollectionStatus" class="settings-status" role="status"></div>
+          <div class="un-market-head">
+            <b class="field-title"><svg class="ic"><use href="#i-cart"/></svg> Маркетплейс ников</b>
+            <div class="un-sort-wrap">
+              <label for="usernameSort" class="lg-sort-label">Сортировка</label>
+              <select id="usernameSort" class="lg-select"><option value="rarity">По редкости</option><option value="price_asc">Сначала дешёвые</option><option value="price_desc">Сначала дорогие</option><option value="new">Сначала новые</option></select>
+              <button type="button" id="usernameMarketRefresh" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Обновить</span></button>
+            </div>
+          </div>
+          <div id="usernameMarket" class="un-grid"><div class="settings-note">Загрузка ников…</div></div>
+          <div id="usernameMarketStatus" class="settings-status" role="status"></div>
         </section>
 
         <section class="settings-section" id="limitedGiftsSection">
@@ -345,6 +379,12 @@
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-switch"/></svg></span>Аккаунт и сессии</h3>
           <div class="account-email-box"><svg class="ic"><use href="#i-mail"/></svg><div class="settings-note" id="accountEmail"></div></div>
           <div class="settings-note">Почта и пароль меняются на стороне Supabase. Здесь можно быстро переключаться между сохранёнными аккаунтами.</div>
+          <div class="qr-approve-card">
+            <b class="field-title"><svg class="ic"><use href="#i-qr"/></svg> Вход по QR-коду</b>
+            <p class="settings-note">Если на другом устройстве открыт экран входа по QR-коду, вставь его код сюда и подтверди вход в свой аккаунт.</p>
+            <div class="inline-control"><input id="qrApproveInput" maxlength="64" placeholder="Код из QR-окна" autocomplete="off" spellcheck="false"><button type="button" id="qrApproveBtn">Подтвердить</button></div>
+            <div id="qrApproveStatus" class="settings-status" role="status"></div>
+          </div>
           <div class="account-manager">
             <div class="account-manager-head"><b>Сохранённые аккаунты</b><span id="accountCount" class="account-manager-count">0 из 2</span></div>
             <div class="settings-note">Аккаунты сохраняются только в этом браузере. Пароли не сохраняются — переключение использует отдельные сессии Supabase.</div>
@@ -417,6 +457,17 @@
               <div id="lgAdminSummary" class="lg-admin-summary"></div>
               <div id="lgAdminList" class="lg-admin-list"></div>
             </div>
+            <div class="admin-coin-tools un-admin">
+              <b class="field-title"><svg class="ic"><use href="#i-user"/></svg> Маркетплейс ников</b>
+              <div class="settings-note">Создавай и редактируй коллекционные @ники, смотри продажи и выручку. Проданные ники удалить нельзя.</div>
+              <div class="grid-2"><input id="unAdminUsername" maxlength="20" placeholder="Ник (латиница, цифры, _)" autocomplete="off" spellcheck="false"><input id="unAdminCaption" maxlength="80" placeholder="Подпись под ником" autocomplete="off"></div>
+              <div class="grid-2"><select id="unAdminRarity" class="lg-select"><option value="common">Common</option><option value="rare" selected>Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option><option value="mythic">Mythic</option></select><input id="unAdminPrice" type="number" min="0" max="1000000" value="1000" placeholder="Цена, KisCoins"></div>
+              <input id="unAdminEditId" type="hidden">
+              <div class="row-actions"><button type="button" id="unAdminCreate">Создать ник</button><button type="button" id="unAdminCancelEdit" class="subtle-btn hidden">Отменить редактирование</button><button type="button" id="unAdminRefresh" class="subtle-btn">Обновить статистику</button></div>
+              <div id="unAdminStatus" class="settings-status" role="status"></div>
+              <div id="unAdminSummary" class="lg-admin-summary"></div>
+              <div id="unAdminList" class="un-admin-list"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -434,8 +485,9 @@
     <div class="public-profile-main">
       <div id="publicProfileAvatar" class="avatar public-profile-avatar">?</div>
       <div class="public-profile-copy">
-        <div class="public-profile-name"><b id="publicProfileName">Пользователь</b><span id="publicProfileEmoji" class="chat-emoji-status"></span><span id="publicProfilePlus" class="plus-mark"></span></div>
+        <div class="public-profile-name"><b id="publicProfileName">Пользователь</b><span id="publicProfileEmoji" class="chat-emoji-status"></span><span id="publicProfileGiftStatus" class="gift-status-badge hidden"></span><span id="publicProfilePlus" class="plus-mark"></span></div>
         <div id="publicProfileUsername" class="muted">@username</div>
+        <div id="publicProfileUsernameCaption" class="username-caption"></div>
         <div id="publicProfileTag" class="custom-tag-pill hidden"></div>
       </div>
     </div>
@@ -540,6 +592,46 @@
   </div>
 </div>
 
+<div id="giftInfoOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="giftInfoTitle">
+  <div class="settings-modal compact-modal gift-info-modal">
+    <div class="settings-head"><div class="settings-head-copy"><h2 id="giftInfoTitle">Подарок</h2><p class="settings-subtitle" id="giftInfoSubtitle">Информация о подарке</p></div><button type="button" id="giftInfoClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg><span>Закрыть</span></button></div>
+    <div class="compact-body"><div id="giftInfoBody"></div></div>
+  </div>
+</div>
+
+<div id="qrLoginOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qrLoginTitle">
+  <div class="qr-modal">
+    <div class="settings-head"><div class="settings-head-copy"><h2 id="qrLoginTitle">Вход по QR-коду</h2><p class="settings-subtitle" id="qrLoginSubtitle">Отсканируй QR-код телефоном, на котором уже открыт KisChat</p></div><button type="button" id="qrLoginClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg><span>Закрыть</span></button></div>
+    <div class="qr-body">
+      <div id="qrLoginBox" class="qr-box"><div class="qr-placeholder">Генерируем QR-код…</div></div>
+      <div class="qr-code-line"><span>Код для ввода вручную:</span><code id="qrLoginCode">••••••••</code><button type="button" id="qrLoginCopy" class="subtle-btn">Копировать</button></div>
+      <div id="qrLoginExpire" class="qr-expire"></div>
+      <div id="qrLoginStatus" class="settings-status" role="status"></div>
+      <ol class="qr-steps"><li>Открой KisChat на телефоне, где уже выполнен вход.</li><li>Настройки → «Аккаунты» → «Вход по QR-коду» или открой ссылку из QR.</li><li>Вставь код и подтверди вход — это устройство войдёт в аккаунт автоматически.</li></ol>
+      <div class="row-actions"><button type="button" id="qrLoginRefresh" class="subtle-btn"><svg class="ic"><use href="#i-refresh"/></svg><span>Новый QR-код</span></button></div>
+    </div>
+  </div>
+</div>
+
+<div id="qrApproveOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qrApproveOverlayTitle">
+  <div class="qr-modal qr-approve-modal">
+    <div class="qr-approve-ico">📲</div>
+    <h2 id="qrApproveOverlayTitle">Подтвердить вход?</h2>
+    <p class="qr-approve-text">На другом устройстве запрошен вход в твой аккаунт. Подтверди, только если это делаешь ты.</p>
+    <div class="qr-approve-code">Код: <code id="qrApproveOverlayCode"></code></div>
+    <div id="qrApproveOverlayStatus" class="settings-status" role="status"></div>
+    <div class="qr-approve-actions"><button type="button" id="qrApproveOverlayConfirm" class="btn-primary">Подтвердить вход</button><button type="button" id="qrApproveOverlayCancel" class="secondary">Отмена</button></div>
+  </div>
+</div>
+
+<div id="usernamePreviewOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="usernamePreviewTitle">
+  <div class="profile-modal preview-modal">
+    <button type="button" id="usernamePreviewClose" class="profile-close" aria-label="Закрыть предпросмотр"><svg class="ic"><use href="#i-close"/></svg></button>
+    <h2 id="usernamePreviewTitle" class="sr-only">Предпросмотр профиля</h2>
+    <div id="usernamePreviewBody"></div>
+  </div>
+</div>
+
 <div id="systemNotice" class="system-notice hidden" role="status" aria-live="polite"><div class="system-notice-card"><span class="system-notice-icon">✦</span><span id="systemNoticeText">Системное уведомление</span></div></div>
 <canvas id="confettiLayer" class="confetti-layer" aria-hidden="true"></canvas>
 
@@ -561,6 +653,7 @@
 })();
 </script>
 
+<script src="vendor/qrcode.js"></script>
 <script>
 const SUPABASE_PROJECT_URL="https://mwmtpuevuicmplspjscv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YiogyQuhKGHdwDC9E_4erw_rnTt8e0v";
@@ -1659,6 +1752,6 @@ start=async function(){
  }
 })();
 </script>
-<script src="enhance.js?v=kischat-beta12-v4"></script>
+<script src="enhance.js?v=kischat-beta13-v1"></script>
 </body>
 </html>

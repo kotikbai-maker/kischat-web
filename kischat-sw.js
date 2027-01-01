@@ -1,11 +1,12 @@
 ﻿/* KisChat Beta 9.0 service worker: app-shell cache + push notification click routing. */
-const VERSION = 'kischat-beta12-v4';
+const VERSION = 'kischat-beta13-v1';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './enhance.js',
   './vendor/model-viewer.min.js',
+  './vendor/qrcode.js',
   './manifest.webmanifest',
   './icons/favicon.svg',
   './icons/icon-192.png',

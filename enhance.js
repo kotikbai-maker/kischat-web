@@ -5,6 +5,18 @@
   const $ = (id) => document.getElementById(id);
   const on = (el, ev, fn, opts) => el && el.addEventListener(ev, fn, opts);
   const escapeHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const kischatCurrentUserId = () => { try { return (typeof user !== 'undefined' && user && user.id) ? String(user.id) : ''; } catch (e) { return ''; } };
+  const kischatCoins = (n) => Number(n || 0).toLocaleString('ru-RU') + ' KisCoins';
+
+  // One confirmation gate for every purchase in the app. Tests stub window.confirm.
+  function kischatConfirmPurchase(message) {
+    const text = String(message || 'Подтвердить покупку?');
+    try {
+      if (typeof window.confirm === 'function') return !!window.confirm(text);
+    } catch (e) { console.warn('confirm', e); }
+    return true;
+  }
+  window.kischatConfirmPurchase = kischatConfirmPurchase;
 
   /* ---------------------------------------------------------------- auth */
   const pwToggle = $('passwordToggle');
@@ -63,9 +75,9 @@
   });
 
   /* --------------------------------------------------- settings: tabs */
-  const TAB_ICONS = { profile: 'i-user', avatar: 'i-image', coins: 'i-coin', plus: 'i-sparkles', look: 'i-snow', notifications: 'i-bell', account: 'i-switch', owner: 'i-crown', market: 'i-cart' };
-  const TAB_LABELS = { profile: 'Профиль', avatar: 'Аватар и рамки', coins: 'KisCoins', plus: 'KisChat Plus', look: 'Оформление', notifications: 'Уведомления', account: 'Аккаунты', owner: 'Владелец', market: 'Маркетплейс' };
-  const TAB_ORDER = ['profile', 'avatar', 'coins', 'plus', 'look', 'notifications', 'account', 'market', 'owner'];
+  const TAB_ICONS = { profile: 'i-user', usernames: 'i-crown', avatar: 'i-image', coins: 'i-coin', plus: 'i-sparkles', look: 'i-snow', notifications: 'i-bell', account: 'i-switch', owner: 'i-crown', market: 'i-cart' };
+  const TAB_LABELS = { profile: 'Профиль', usernames: 'Ники', avatar: 'Аватар и рамки', coins: 'KisCoins', plus: 'KisChat Plus', look: 'Оформление', notifications: 'Уведомления', account: 'Аккаунты', owner: 'Владелец', market: 'Маркетплейс' };
+  const TAB_ORDER = ['profile', 'usernames', 'avatar', 'coins', 'plus', 'look', 'notifications', 'account', 'market', 'owner'];
   let currentTab = 'profile';
   const tabsHost = $('settingsTabs');
   const sectionsHost = $('settingsContent');
@@ -74,9 +86,11 @@
     const h = sec.querySelector('h3');
     const title = (h ? h.textContent : '').toLowerCase();
     if (sec.id === 'ownerSection') return 'owner';
+    if (sec.id === 'usernameMarketSection') return 'usernames';
     if (sec.id === 'limitedMarketSection') return 'market';
     if (sec.id === 'selfGiftsSection') return 'profile';
     if (sec.id === 'customTagSection') return 'profile';
+    if (title.includes('коллекционные ники')) return 'usernames';
     if (title.includes('маркетплейс')) return 'market';
     if (title.includes('мои подарки')) return 'profile';
     if (title.includes('профиль')) return 'profile';
@@ -183,7 +197,7 @@
   }
 
   /* Rebuild tabs whenever the modal opens or new sections appear. */
-  on($('openSettings'), 'click', () => { refreshSettingsUI(); loadCoinBuyLink({ syncInput: true, report: true }); if (ownerVisible()) { loadCoinKeys(); loadLimitedAdmin(); } refreshLimitedGifts({ report: true }); });
+  on($('openSettings'), 'click', () => { refreshSettingsUI(); loadCoinBuyLink({ syncInput: true, report: true }); if (ownerVisible()) { loadCoinKeys(); loadLimitedAdmin(); if (typeof window.__kisLoadUsernameAdmin === 'function') window.__kisLoadUsernameAdmin(); } refreshLimitedGifts({ report: true }); if (typeof window.__kisLoadUsernames === 'function') window.__kisLoadUsernames(); if (typeof window.__kisRefreshGiftStatus === 'function') window.__kisRefreshGiftStatus(); });
   on($('settingsOverlay'), 'click', (e) => { if (e.target === $('settingsOverlay')) { if ($('settingsSearch')) $('settingsSearch').value = ''; } });
   on($('closeSettings'), 'click', () => { if ($('settingsSearch')) $('settingsSearch').value = ''; });
 
@@ -211,7 +225,7 @@
     if (ownerBox) {
       new MutationObserver(() => {
         refreshSettingsUI();
-        if (ownerVisible()) { loadCoinKeys(); loadCoinBuyLink({ syncInput: true }); loadLimitedAdmin(); }
+        if (ownerVisible()) { loadCoinKeys(); loadCoinBuyLink({ syncInput: true }); loadLimitedAdmin(); if (typeof window.__kisLoadUsernameAdmin === 'function') window.__kisLoadUsernameAdmin(); }
       }).observe(ownerBox, { attributes: true, attributeFilter: ['class'] });
     }
   }
@@ -757,22 +771,210 @@
     return giftSelfRequests.get(key);
   }
 
+  let kisGiftInfoCurrent = null;
+  let kisGiftHistoryUserId = null;
+  let kisMyGiftStatus = null;
+  const KIS_MIGRATION_GIFTS = '012_kischat_gift_delete_status.sql';
+
+  function kisGiftKind(g) {
+    if (!g) return 'legacy';
+    if (g.__kind) return g.__kind;
+    if (g.collection_id || (g.serial_label != null && g.serial_number != null)) return 'limited';
+    if (g.self_purchase) return 'self';
+    if (g.can_delete) return 'event';
+    return 'legacy';
+  }
+
+  function kisGiftCanModify(g) {
+    const kind = kisGiftKind(g);
+    if (kind !== 'self' && kind !== 'event') return false;
+    if (g.__own === true) return true;
+    if (g.__fromProfile) return String(g.__fromProfile) === kischatCurrentUserId();
+    if (g.is_mine === false) return false;
+    return true;
+  }
+
+  function kisGiftEmoji(g) {
+    if (g.gift_emoji || g.emoji) return g.gift_emoji || g.emoji;
+    const kind = kisGiftKind(g);
+    if (kind === 'limited') {
+      const r = String(g.rarity || 'common').toLowerCase();
+      return ({ common: '🎁', rare: '💎', epic: '🔮', legendary: '👑', mythic: '🔥' })[r] || '🎁';
+    }
+    return '🎁';
+  }
+
   function renderGiftHistoryItem(g, i) {
     const item = document.createElement('div');
-    item.className = 'gift-history-item';
+    const kind = kisGiftKind(g);
+    item.className = 'gift-history-item gift-kind-' + kind;
+    item.dataset.giftKind = kind;
+    if (g.id != null) item.dataset.giftId = String(g.id);
+    item.tabIndex = 0;
+    item.setAttribute('role', 'button');
+    item.title = 'Открыть информацию о подарке';
     const label = g.gift_title || g.title || 'Подарок';
-    item.append(giftViewer(giftModelSrc(g, i), 'gift-history-model', '3D-подарок — ' + label, g.gift_emoji || g.emoji || '🎁', { speed: '18deg' }));
+    const emoji = kisGiftEmoji(g);
+    item.append(giftViewer(giftModelSrc(g, i), 'gift-history-model', '3D-подарок — ' + label, emoji, { speed: '18deg' }));
     const meta = document.createElement('div');
     meta.className = 'gift-history-meta';
     const title = document.createElement('b'); title.textContent = label;
     const from = document.createElement('small');
-    from.textContent = g.self_purchase ? 'Куплено себе' : ('От ' + (g.sender_display_name || g.sender_username || 'пользователя'));
-    const price = document.createElement('small'); price.textContent = Number(g.price || 0).toLocaleString('ru-RU') + ' KisCoins';
-    const when = document.createElement('small'); when.textContent = new Date(g.created_at).toLocaleString('ru-RU');
+    if (kind === 'limited') {
+      from.textContent = 'Лимитированный NFT · ' + (g.serial_label || ('#' + (g.serial_number || 0)));
+    } else if (kind === 'self' || g.self_purchase) {
+      from.textContent = 'Куплено себе';
+    } else {
+      from.textContent = 'От ' + (g.sender_display_name || g.sender_username || 'пользователя');
+    }
+    const amount = Number(g.acquired_price != null ? g.acquired_price : (g.price || 0));
+    const price = document.createElement('small'); price.textContent = amount.toLocaleString('ru-RU') + ' KisCoins';
+    const when = document.createElement('small'); when.textContent = new Date(g.created_at || g.acquired_at || g.minted_at || 0).toLocaleString('ru-RU');
     meta.append(title, from, price, when);
+    if (kind === 'limited' && g.rarity) {
+      const rar = document.createElement('small'); rar.className = 'gift-history-rarity';
+      rar.textContent = 'Редкость: ' + String(g.rarity);
+      meta.append(rar);
+    }
     item.append(meta);
+    const open = (e) => { if (e) e.stopPropagation(); openKisGiftInfo(g); };
+    item.addEventListener('click', open);
+    item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     return item;
   }
+
+  async function kisRefreshHistoryAndStatus() {
+    try { if (typeof window.__kisRefreshGiftStatus === 'function') await window.__kisRefreshGiftStatus(); } catch (e) {}
+    try {
+      if (typeof window.beta75LoadSelfGifts === 'function') window.beta75LoadSelfGifts();
+    } catch (e) {}
+    const overlay = $('publicProfileOverlay');
+    if (overlay && !overlay.classList.contains('hidden') && kisGiftHistoryUserId) {
+      try { await window.beta75LoadProfileGiftHistory(kisGiftHistoryUserId); } catch (e) {}
+    }
+  }
+
+  function kisGiftInfoMeta(label, value) {
+    const row = document.createElement('div');
+    row.className = 'gift-info-row';
+    const b = document.createElement('span'); b.textContent = label;
+    const v = document.createElement('b'); v.textContent = value == null || value === '' ? '—' : String(value);
+    row.append(b, v);
+    return row;
+  }
+
+  function openKisGiftInfo(g) {
+    if (!g) return;
+    const kind = kisGiftKind(g);
+    if (kind === 'limited') {
+      if (g.id && typeof window.kischatLimitedGifts === 'object' && typeof window.kischatLimitedGifts.openGift === 'function') {
+        window.kischatLimitedGifts.openGift(g.id);
+        return;
+      }
+      if (g.id && typeof openLgDetailGift === 'function') { openLgDetailGift(g.id); return; }
+    }
+    const overlay = $('giftInfoOverlay');
+    const body = $('giftInfoBody');
+    if (!overlay || !body) return;
+    kisGiftInfoCurrent = g;
+    const label = g.gift_title || g.title || 'Подарок';
+    $('giftInfoTitle').textContent = label;
+    $('giftInfoSubtitle').textContent = kind === 'self' ? 'Личный 3D-подарок из каталога' : (kind === 'event' ? 'Полученный подарок' : 'Подарок из истории');
+    body.replaceChildren();
+
+    const hero = document.createElement('div');
+    hero.className = 'gift-info-hero';
+    hero.append(giftViewer(giftModelSrc(g, 0), 'gift-info-model', '3D-подарок — ' + label, kisGiftEmoji(g), { prompt: true, speed: '20deg', orbit: '26deg 68deg 108%' }));
+    body.append(hero);
+
+    const rows = document.createElement('div');
+    rows.className = 'gift-info-rows';
+    rows.append(kisGiftInfoMeta('Название', label));
+    rows.append(kisGiftInfoMeta('Тип', kind === 'self' ? 'Куплен себе' : (kind === 'event' ? 'Полученный подарок' : 'Подарок')));
+    if (kind === 'event') rows.append(kisGiftInfoMeta('Отправитель', (g.sender_display_name || '') + (g.sender_username ? ' (@' + g.sender_username + ')' : '') || '—'));
+    rows.append(kisGiftInfoMeta('Стоимость', kischatCoins(Number(g.price || 0))));
+    rows.append(kisGiftInfoMeta('Дата', new Date(g.created_at || 0).toLocaleString('ru-RU')));
+    if (g.model_path) rows.append(kisGiftInfoMeta('3D-модель', String(g.model_path).split(/[\\/]/).pop()));
+    body.append(rows);
+
+    const status = document.createElement('div');
+    status.className = 'settings-status';
+    const actions = document.createElement('div');
+    actions.className = 'gift-info-actions';
+
+    if (kisGiftCanModify(g)) {
+      const gid = g.id != null ? String(g.id) : '';
+      const isActive = !!gid && !!(kisMyGiftStatus && kisMyGiftStatus.active && String(kisMyGiftStatus.ref) === gid && String(kisMyGiftStatus.kind) === kind);
+      const wearBtn = document.createElement('button');
+      wearBtn.type = 'button';
+      wearBtn.className = 'btn-primary gift-info-wear' + (isActive ? ' is-active' : '');
+      wearBtn.id = 'giftInfoWearBtn';
+      wearBtn.textContent = isActive ? 'Снять статус подарка' : 'Носить около ника';
+      wearBtn.disabled = !gid;
+      wearBtn.onclick = async () => {
+        if (!gid || wearBtn.disabled) return;
+        wearBtn.disabled = true;
+        setStatus(status, isActive ? 'Снимаем подарок с профиля…' : 'Надеваем подарок на профиль…', '');
+        try {
+          if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+          const r = isActive
+            ? await db.rpc('clear_kischat_profile_gift_status')
+            : await db.rpc('set_kischat_profile_gift_status', { p_kind: kind, p_ref: gid });
+          if (r.error) throw r.error;
+          if (typeof showSystemNotice === 'function') showSystemNotice(isActive ? ('Подарок «' + label + '» снят с профиля') : ('Подарок «' + label + '» теперь около ника ✨'));
+          await kisRefreshHistoryAndStatus();
+          openKisGiftInfo(g);
+        } catch (e) {
+          setStatus(status, rpcErrorMessage(e, KIS_MIGRATION_GIFTS), 'error');
+          wearBtn.disabled = false;
+        }
+      };
+      actions.append(wearBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'gift-info-delete';
+      delBtn.id = 'giftInfoDeleteBtn';
+      delBtn.textContent = 'Удалить подарок';
+      delBtn.disabled = !gid;
+      delBtn.onclick = async () => {
+        if (!gid || delBtn.disabled) return;
+        const noun = kind === 'self' ? 'личный подарок' : 'полученный подарок';
+        if (!window.confirm('Удалить ' + noun + ' «' + label + '»? Он исчезнет из профиля и раздела «Полученные подарки». Отменить действие нельзя.')) return;
+        delBtn.disabled = true;
+        setStatus(status, 'Удаляем подарок…', '');
+        try {
+          if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+          const r = await db.rpc(kind === 'self' ? 'delete_kischat_self_gift' : 'delete_kischat_received_gift', { p_id: gid });
+          if (r.error) throw r.error;
+          if (typeof showSystemNotice === 'function') showSystemNotice('Подарок «' + label + '» удалён');
+          closeKisGiftInfo();
+          await kisRefreshHistoryAndStatus();
+        } catch (e) {
+          setStatus(status, rpcErrorMessage(e, KIS_MIGRATION_GIFTS), 'error');
+          delBtn.disabled = false;
+        }
+      };
+      actions.append(delBtn);
+    }
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'subtle-btn gift-info-close';
+    closeBtn.textContent = 'Закрыть';
+    closeBtn.onclick = closeKisGiftInfo;
+    actions.append(closeBtn);
+    body.append(actions, status);
+    overlay.classList.remove('hidden');
+  }
+
+  function closeKisGiftInfo() {
+    const overlay = $('giftInfoOverlay');
+    if (overlay) overlay.classList.add('hidden');
+    kisGiftInfoCurrent = null;
+  }
+
+  if ($('giftInfoClose')) $('giftInfoClose').addEventListener('click', closeKisGiftInfo);
+  if ($('giftInfoOverlay')) $('giftInfoOverlay').addEventListener('click', (e) => { if (e.target === $('giftInfoOverlay')) closeKisGiftInfo(); });
 
   function renderSelfGiftHosts(rows) {
     const list = Array.isArray(rows) ? rows : [];
@@ -865,6 +1067,7 @@
       send.textContent = 'Подарить';
       send.onclick = async () => {
         if (typeof active === 'undefined' || !active) { if (status) status.textContent = 'Сначала открой чат.'; return; }
+        if (!kischatConfirmPurchase('Подарить подарок «' + titleText + '» ' + (g.emoji || '🎁') + ' за ' + kischatCoins(Number(g.price || 0)) + '?\nСумма спишется с твоего баланса KisCoins, а подарок появится в чате.')) return;
         send.disabled = true;
         if (status) status.textContent = 'Отправляем подарок…';
         try {
@@ -887,6 +1090,7 @@
       selfBtn.dataset.giftSelf = String(g.gift_id || '');
       selfBtn.onclick = async () => {
         if (selfBtn.disabled) return;
+        if (!kischatConfirmPurchase('Купить подарок «' + titleText + '» ' + (g.emoji || '🎁') + ' себе за ' + kischatCoins(Number(g.price || 0)) + '?\nСумма спишется с баланса KisCoins, а подарок появится в твоём профиле.')) return;
         selfBtn.disabled = true;
         const reqId = selfGiftRequestId(g.gift_id);
         if (status) setStatus(status, 'Покупаем «' + titleText + '» себе…', '');
@@ -948,22 +1152,88 @@
     node.append(mv);
   };
 
-  // Gift history in public profiles: always render the 3D model.
-  // Self-purchased catalog gifts (bought with «Купить себе») are merged in.
+  // «Полученные подарки»: полученные события, личные 3D-подарки и лимитированные NFT.
+  // Каждая строка кликабельна: NFT открывает карточку подарка, остальные — info-модалку.
   window.beta75LoadProfileGiftHistory = async function (userId) {
     const host = $('publicProfileGiftHistory');
     if (!host) return;
+    kisGiftHistoryUserId = userId || null;
     host.textContent = 'Загружаем подарки…';
     try {
-      const [r, selfRes] = await Promise.all([
-        db.rpc('get_kischat_gift_history', { p_user_id: userId }),
-        Promise.resolve(db.rpc('get_kischat_self_gifts', { p_user_id: userId })).catch(() => ({ data: [] }))
+      const ownId = kischatCurrentUserId();
+      const isOwnProfile = !!userId && (!ownId || String(userId) === String(ownId));
+      const safeCall = (name, args) => {
+        try { return Promise.resolve(db.rpc(name, args)).catch((e) => ({ error: e })); }
+        catch (e) { return Promise.resolve({ error: e }); }
+      };
+      const settled = await Promise.all([
+        safeCall('get_kischat_gift_history', { p_user_id: userId }),
+        safeCall('get_kischat_self_gifts', { p_user_id: userId }),
+        safeCall('get_kischat_limited_user_gifts', { p_user_id: userId, p_sort: 'date' }),
+        safeCall('get_kischat_received_gifts', { p_user_id: userId, p_sort: 'date' })
       ]);
-      if (r.error) throw r.error;
+      const take = (r) => (r && !r.error && Array.isArray(r.data)) ? r.data : null;
+      const legacy = take(settled[0]);
+      if (legacy === null) {
+        const firstErr = settled[0] && settled[0].error;
+        throw (firstErr || new Error('Не удалось загрузить историю подарков.'));
+      }
+      const selfRows = take(settled[1]) || [];
+      const limitedRows = take(settled[2]) || [];
+      const receivedRows = take(settled[3]) || [];
+
+      const rows = [];
+      const byKey = new Map();
+      const keysOf = (g) => {
+        const keys = [];
+        if (g && g.id != null && g.id !== '') keys.push('id:' + String(g.id));
+        const when = (g && (g.created_at || g.acquired_at || g.minted_at)) || '';
+        const what = String((g && (g.gift_id || g.gift_title || g.title)) || '');
+        // Legacy gift-history rows and 012 event rows describe the same event;
+        // link them by title/time so an event row replaces the legacy copy.
+        if (what && when) keys.push('k:' + what + '|' + String(when));
+        if (!keys.length) keys.push('empty:' + String((g && g.title) || ''));
+        return keys;
+      };
+      const pushUnique = (g, meta, replace) => {
+        if (!g || typeof g !== 'object') return;
+        const keys = keysOf(g);
+        let existing = null;
+        for (const key of keys) {
+          if (byKey.has(key)) { existing = byKey.get(key); break; }
+        }
+        if (existing != null) {
+          rows[existing] = replace
+            ? Object.assign({}, rows[existing], g, meta)
+            : Object.assign(rows[existing], meta);
+          keys.forEach((key) => byKey.set(key, existing));
+          return;
+        }
+        const idx = rows.length;
+        keys.forEach((key) => byKey.set(key, idx));
+        rows.push(Object.assign({}, g, meta));
+      };
+
+      legacy.forEach((g) => pushUnique(g, { __source: 'history', __fromProfile: userId }));
+      selfRows.forEach((g) => pushUnique(g, { __kind: 'self', __source: 'self', __fromProfile: userId, self_purchase: true }));
+      receivedRows.forEach((g) => pushUnique(g, { __kind: 'event', __source: 'received', __fromProfile: userId }, true));
+      limitedRows.forEach((g) => pushUnique(g, { __kind: 'limited', __source: 'limited', __fromProfile: userId }));
+
+      if (isOwnProfile) {
+        rows.forEach((g) => {
+          g.__own = true;
+          if (g.__source === 'self' || g.__source === 'received') g.is_mine = true;
+        });
+      } else {
+        rows.forEach((g) => { g.__own = false; if (g.__source !== 'limited') g.can_delete = false; });
+      }
+      const dateOf = (g) => {
+        const raw = g && (g.created_at || g.acquired_at || g.minted_at);
+        const t = raw ? new Date(raw).getTime() : 0;
+        return isNaN(t) ? 0 : t;
+      };
+      rows.sort((a, b) => dateOf(b) - dateOf(a));
       host.replaceChildren();
-      const rows = Array.isArray(r.data) ? r.data.slice() : [];
-      if (selfRes && !selfRes.error && Array.isArray(selfRes.data)) rows.push(...selfRes.data);
-      rows.sort((a, b) => new Date((b && b.created_at) || 0) - new Date((a && a.created_at) || 0));
       if (!rows.length) { host.textContent = 'Подарков пока нет.'; return; }
       rows.forEach((g, i) => host.append(renderGiftHistoryItem(g, i)));
     } catch (e) {
@@ -991,9 +1261,1134 @@
     el.replaceWith(fb);
   }, true);
 
+  /* ================================================ KisChat 13: ники, QR-вход, статус подарка */
+
+  const KIS_UN_MIG = '010_kischat_username_market.sql';
+
+  async function kisRpcSafe(name, args) {
+    try {
+      if (typeof db === 'undefined' || !db) return { data: null, error: new Error('Нет подключения к серверу.'), missing: false };
+      const r = await db.rpc(name, args || {});
+      if (!r) return { data: null, error: new Error('Сервер не ответил.'), missing: false };
+      if (r.error) {
+        const msg = String(r.error.message || '');
+        const missing = r.error.code === 'PGRST202' || /could not find the function|schema cache|does not exist/i.test(msg);
+        return { data: null, error: r.error, missing: missing };
+      }
+      return { data: r.data, error: null, missing: false };
+    } catch (e) {
+      return { data: null, error: e, missing: false };
+    }
+  }
+
+  function kisMissingMigrationMessage(migration) {
+    return 'Сервер ещё не обновлён — примени migrations/' + migration + ' в Supabase SQL Editor и повтори.';
+  }
+
+  /* ------------------------------------------------ gift status near nickname */
+  const KIS_STATUS_EMOJI = { common: '🎁', rare: '✨', epic: '💎', legendary: '🔥', mythic: '👑' };
+  let kisPublicStatusUserId = null;
+  let kisPublicStatusValue = null;
+
+  function kisGiftStatusActive(st) { return !!(st && st.active); }
+  function kisGiftStatusColor(st) {
+    const c = String((st && (st.color || st.wear_color)) || '');
+    return /^#[0-9a-f]{6}$/i.test(c) ? c : '#a78bfa';
+  }
+  function kisGiftStatusEmoji(st) {
+    if (st && st.emoji) return String(st.emoji);
+    const rarity = String((st && st.rarity) || '').toLowerCase();
+    return KIS_STATUS_EMOJI[rarity] || '🎁';
+  }
+  function kisGiftStatusLabel(st) {
+    return kisGiftStatusEmoji(st) + ' ' + String((st && st.label) || 'Подарок');
+  }
+  function kisGiftStatusTitle(st) {
+    return 'Подарок у ника: ' + String((st && st.title) || 'Подарок') + (st && st.kind === 'limited' && st.label ? ' · ' + st.label : '');
+  }
+
+  function kisApplyGiftBadgeNode(node, st, host) {
+    if (!node) return;
+    const active = kisGiftStatusActive(st);
+    if (host) host.classList.toggle('has-gift-status', active);
+    if (!active) {
+      node.classList.add('hidden');
+      node.textContent = '';
+      node.removeAttribute('title');
+      node.style.removeProperty('--gift-status-color');
+      return;
+    }
+    node.classList.remove('hidden');
+    node.textContent = kisGiftStatusLabel(st);
+    node.title = kisGiftStatusTitle(st);
+    node.style.setProperty('--gift-status-color', kisGiftStatusColor(st));
+    node.dataset.giftKind = st.kind || '';
+  }
+
+  function kisApplyOwnGiftStatusToMe() {
+    const me = $('me');
+    if (!me) return;
+    const nameNode = me.querySelector('.me-name');
+    if (!nameNode) return;
+    const existing = nameNode.querySelector('.gift-status-badge');
+    if (existing) existing.remove();
+    const st = kisMyGiftStatus;
+    const active = kisGiftStatusActive(st);
+    nameNode.classList.toggle('has-gift-status', active);
+    if (!active) return;
+    const badge = document.createElement('span');
+    badge.className = 'gift-status-badge chat-gift-status';
+    badge.textContent = kisGiftStatusLabel(st);
+    badge.title = kisGiftStatusTitle(st);
+    badge.style.setProperty('--gift-status-color', kisGiftStatusColor(st));
+    badge.dataset.giftKind = st.kind || '';
+    const mark = nameNode.querySelector('.plus-mark');
+    nameNode.insertBefore(badge, mark || null);
+  }
+
+  function kisApplyPublicGiftStatus(userId, st) {
+    if (!userId || kisPublicStatusUserId !== userId) return;
+    const overlay = $('publicProfileOverlay');
+    if (!overlay) return;
+    const badge = $('publicProfileGiftStatus');
+    const host = overlay.querySelector('.public-profile-name');
+    if (badge) kisApplyGiftBadgeNode(badge, st, host);
+    else if (host) host.classList.toggle('has-gift-status', kisGiftStatusActive(st));
+  }
+
+  window.__kisRefreshGiftStatus = async function (userId) {
+    const own = kischatCurrentUserId();
+    let target = userId || own;
+    if (!target) return null;
+    let profileId = userId || null;
+    if (profileId && own && String(profileId) === String(own)) profileId = null;
+    const res = await kisRpcSafe('get_kischat_profile_gift_status', { p_user_id: profileId });
+    if (res.error) {
+      if (!profileId) {
+        kisMyGiftStatus = null;
+        try { kisApplyOwnGiftStatusToMe(); kisUpdateProfileShowcase(); } catch (e) {}
+      }
+      return null;
+    }
+    const st = (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) ? res.data : null;
+    const active = kisGiftStatusActive(st) ? st : null;
+    if (profileId) {
+      if (kisPublicStatusUserId === profileId) {
+        kisPublicStatusValue = active;
+        kisApplyPublicGiftStatus(profileId, active);
+      }
+      return active;
+    }
+    kisMyGiftStatus = active;
+    try { kisApplyOwnGiftStatusToMe(); kisUpdateProfileShowcase(); } catch (e) {}
+    return active;
+  };
+
+  /* ------------------------------------------------ username caption on public profiles */
+  async function kisLoadPublicUsername(userId) {
+    if (!userId) return;
+    const res = await kisRpcSafe('get_kischat_user_usernames', { p_user_id: userId });
+    if (kisPublicStatusUserId !== userId) return;
+    if (res.error || !res.data || Array.isArray(res.data) || typeof res.data !== 'object') return;
+    const data = res.data;
+    const eq = data.equipped || (Array.isArray(data.collection) ? data.collection.find((x) => x && x.equipped) : null);
+    const uname = (eq && eq.username) ? String(eq.username) : String(data.current_username || '');
+    const overlay = $('publicProfileOverlay');
+    if (!overlay) return;
+    const usernameNode = $('publicProfileUsername');
+    const captionNode = $('publicProfileUsernameCaption');
+    if (usernameNode && uname) {
+      usernameNode.textContent = '@' + uname;
+      usernameNode.dataset.rarity = (eq && eq.rarity) ? String(eq.rarity) : '';
+    }
+    const caption = (eq && eq.caption) ? String(eq.caption).trim() : '';
+    if (captionNode) {
+      captionNode.textContent = caption;
+      captionNode.classList.toggle('hidden', !caption);
+      captionNode.dataset.rarity = (eq && eq.rarity) ? String(eq.rarity) : '';
+    }
+  }
+
+  if (typeof window.openPublicProfile === 'function') {
+    const kisBaseOpenPublicProfile = window.openPublicProfile;
+    window.openPublicProfile = async function (userId) {
+      kisPublicStatusUserId = userId || null;
+      kisPublicStatusValue = null;
+      const out = await kisBaseOpenPublicProfile.apply(this, arguments);
+      if (userId) {
+        try { kisApplyPublicGiftStatus(userId, null); } catch (e) {}
+        try {
+          await Promise.all([
+            window.__kisRefreshGiftStatus(userId).catch(() => null),
+            kisLoadPublicUsername(userId).catch(() => null)
+          ]);
+        } catch (e) {}
+      }
+      return out;
+    };
+  }
+
+  /* ------------------------------------------------ profile preview in settings */
+  let kisUnMarket = [];
+  let kisUnData = null;
+  let kisUnRarityMap = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic' };
+
+  function kisUnRarityLabel(r) { return kisUnRarityMap[String(r || 'common').toLowerCase()] || 'Common'; }
+  function kisUnRarityClass(r) { return 'un-r-' + (kisUnRarityMap[String(r || 'common').toLowerCase()] ? String(r).toLowerCase() : 'common'); }
+  function kisUnEquipped() {
+    if (!kisUnData || typeof kisUnData !== 'object') return null;
+    if (kisUnData.equipped) return kisUnData.equipped;
+    if (Array.isArray(kisUnData.collection)) return kisUnData.collection.find((x) => x && x.equipped) || null;
+    return null;
+  }
+
+  function kisUpdateProfileShowcase() {
+    if (!$('profileShowcase')) return;
+    const prof = (typeof myProfile !== 'undefined' && myProfile) ? myProfile : null;
+    const curUser = (typeof user !== 'undefined' && user) ? user : null;
+    const avatar = $('psAvatar');
+    if (avatar) {
+      if (prof && typeof renderAvatar === 'function') {
+        try { renderAvatar(avatar, Object.assign({}, prof, { id: curUser && curUser.id }), 'ps-avatar'); } catch (e) {}
+      }
+      if (!avatar.firstChild && !String(avatar.textContent || '').trim()) {
+        avatar.textContent = String((prof && (prof.display_name || prof.username)) || 'K').trim().charAt(0).toUpperCase() || 'K';
+      }
+    }
+    const nameNode = $('psName');
+    if (nameNode) nameNode.textContent = (prof && (prof.display_name || prof.username)) || 'Пользователь';
+    const active = kisGiftStatusActive(kisMyGiftStatus);
+    const row = document.querySelector('#profileShowcase .ps-name-row');
+    if (row) row.classList.toggle('has-gift-status', active);
+    const emojiNode = $('psEmoji');
+    if (emojiNode) emojiNode.textContent = (!active && prof && prof.emoji_status) ? String(prof.emoji_status) : '';
+    const giftNode = $('psGift');
+    if (giftNode) {
+      if (active) {
+        giftNode.classList.remove('hidden');
+        giftNode.textContent = kisGiftStatusLabel(kisMyGiftStatus);
+        giftNode.title = kisGiftStatusTitle(kisMyGiftStatus);
+        giftNode.style.setProperty('--gift-status-color', kisGiftStatusColor(kisMyGiftStatus));
+      } else {
+        giftNode.classList.add('hidden');
+        giftNode.textContent = '';
+        giftNode.removeAttribute('title');
+        giftNode.style.removeProperty('--gift-status-color');
+      }
+    }
+    const eq = kisUnEquipped();
+    const uname = (eq && eq.username) || (prof && prof.username) || 'username';
+    const unameNode = $('psUsername');
+    if (unameNode) {
+      unameNode.textContent = '@' + uname;
+      unameNode.dataset.rarity = (eq && eq.rarity) ? String(eq.rarity) : '';
+    }
+    const caption = (eq && eq.caption) ? String(eq.caption).trim() : '';
+    const capNode = $('psCaption');
+    if (capNode) { capNode.textContent = caption; capNode.classList.toggle('hidden', !caption); }
+    const descNode = $('psDescription');
+    if (descNode) descNode.textContent = String((prof && prof.profile_status) || '').trim() || 'Описание профиля пока не заполнено.';
+    const clearBtn = $('psClearGiftStatus');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !active);
+  }
+  window.__kisRefreshShowcase = kisUpdateProfileShowcase;
+
+  function kisBuildPreviewCard() {
+    const body = $('usernamePreviewBody');
+    if (!body) return;
+    body.replaceChildren();
+    const prof = (typeof myProfile !== 'undefined' && myProfile) ? myProfile : {};
+    const active = kisGiftStatusActive(kisMyGiftStatus);
+    const card = document.createElement('div');
+    card.className = 'uv-card' + (active ? ' has-gift-status' : '');
+    const cover = document.createElement('div');
+    cover.className = 'uv-cover';
+    if (active) cover.style.setProperty('--gift-status-color', kisGiftStatusColor(kisMyGiftStatus));
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar uv-avatar';
+    if (typeof renderAvatar === 'function') {
+      try { renderAvatar(avatar, Object.assign({}, prof, { id: kischatCurrentUserId() }), 'uv-avatar'); } catch (e) {}
+    }
+    if (!avatar.firstChild && !String(avatar.textContent || '').trim()) avatar.textContent = 'K';
+    cover.append(avatar);
+    const copy = document.createElement('div');
+    copy.className = 'uv-copy';
+    const nameRow = document.createElement('div');
+    nameRow.className = 'uv-name-row' + (active ? ' has-gift-status' : '');
+    const name = document.createElement('b');
+    name.className = 'uv-name';
+    name.textContent = prof.display_name || prof.username || 'Пользователь';
+    nameRow.append(name);
+    if (active) {
+      const badge = document.createElement('span');
+      badge.className = 'gift-status-badge';
+      badge.textContent = kisGiftStatusLabel(kisMyGiftStatus);
+      badge.title = kisGiftStatusTitle(kisMyGiftStatus);
+      badge.style.setProperty('--gift-status-color', kisGiftStatusColor(kisMyGiftStatus));
+      nameRow.append(badge);
+    } else if (prof.emoji_status) {
+      const em = document.createElement('span');
+      em.className = 'chat-emoji-status';
+      em.textContent = String(prof.emoji_status);
+      nameRow.append(em);
+    }
+    const eq = kisUnEquipped();
+    const un = document.createElement('div');
+    un.className = 'uv-username';
+    un.textContent = '@' + ((eq && eq.username) || prof.username || 'username');
+    if (eq && eq.rarity) un.dataset.rarity = String(eq.rarity);
+    copy.append(nameRow, un);
+    const caption = (eq && eq.caption) ? String(eq.caption).trim() : '';
+    if (caption) {
+      const cap = document.createElement('div');
+      cap.className = 'username-caption uv-caption';
+      cap.textContent = caption;
+      copy.append(cap);
+    }
+    const desc = document.createElement('p');
+    desc.className = 'uv-desc';
+    desc.textContent = String(prof.profile_status || '').trim() || 'Описание профиля пока не заполнено.';
+    copy.append(desc);
+    card.append(cover, copy);
+    const hint = document.createElement('div');
+    hint.className = 'uv-hint';
+    hint.textContent = 'Так твой профиль видят другие пользователи KisChat.';
+    body.append(card, hint);
+  }
+
+  if ($('psPreviewOpen')) $('psPreviewOpen').addEventListener('click', () => {
+    kisBuildPreviewCard();
+    $('usernamePreviewOverlay')?.classList.remove('hidden');
+  });
+  if ($('usernamePreviewClose')) $('usernamePreviewClose').addEventListener('click', () => $('usernamePreviewOverlay')?.classList.add('hidden'));
+  if ($('usernamePreviewOverlay')) $('usernamePreviewOverlay').addEventListener('click', (e) => { if (e.target === $('usernamePreviewOverlay')) $('usernamePreviewOverlay').classList.add('hidden'); });
+
+  if ($('psClearGiftStatus')) $('psClearGiftStatus').addEventListener('click', async () => {
+    const btn = $('psClearGiftStatus');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    const status = $('psStatus');
+    setStatus(status, 'Убираем статус подарка…', '');
+    const res = await kisRpcSafe('clear_kischat_profile_gift_status', {});
+    if (res.error) {
+      setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_MIGRATION_GIFTS) : rpcErrorMessage(res.error, KIS_MIGRATION_GIFTS), 'error');
+      btn.disabled = false;
+      return;
+    }
+    kisMyGiftStatus = null;
+    try { if (typeof window.kischatLimitedGifts === 'object' && typeof window.kischatLimitedGifts.reload === 'function') await window.kischatLimitedGifts.reload(); } catch (e) {}
+    await window.__kisRefreshGiftStatus();
+    try { if (typeof refreshEconomyUI === 'function') await refreshEconomyUI(); } catch (e) {}
+    setStatus(status, 'Статус подарка убран.', 'ok');
+    btn.disabled = false;
+    btn.classList.add('hidden');
+  });
+
+  if (typeof window.updateMyProfileDisplay === 'function') {
+    const kisBaseUpdateMyProfileDisplay = window.updateMyProfileDisplay;
+    window.updateMyProfileDisplay = function () {
+      const out = kisBaseUpdateMyProfileDisplay.apply(this, arguments);
+      try { kisApplyOwnGiftStatusToMe(); kisUpdateProfileShowcase(); } catch (e) {}
+      return out;
+    };
+  }
+
+  /* ------------------------------------------------ collectible usernames */
+  function kisRenderUsernameCollection() {
+    const currentHost = $('usernameCurrent');
+    const host = $('usernameCollection');
+    const data = (kisUnData && typeof kisUnData === 'object' && !Array.isArray(kisUnData)) ? kisUnData : { collection: [] };
+    const eq = kisUnEquipped();
+    const currentName = (eq && eq.username) || String(data.current_username || '');
+    if (currentHost) {
+      currentHost.replaceChildren();
+      if (!currentName) {
+        const empty = document.createElement('div');
+        empty.className = 'un-current-empty';
+        empty.textContent = 'Коллекционных ников пока нет — выбери первый в маркетплейсе ниже.';
+        currentHost.append(empty);
+      } else {
+        const chip = document.createElement('div');
+        chip.className = 'un-current-card ' + (eq ? kisUnRarityClass(eq.rarity) : '');
+        const label = document.createElement('span');
+        label.className = 'un-current-label';
+        label.textContent = 'Сейчас на профиле';
+        const nick = document.createElement('b');
+        nick.className = 'un-current-nick';
+        nick.textContent = '@' + currentName;
+        chip.append(label, nick);
+        if (eq && eq.caption) {
+          const cap = document.createElement('span');
+          cap.className = 'username-caption';
+          cap.textContent = eq.caption;
+          chip.append(cap);
+        }
+        currentHost.append(chip);
+      }
+    }
+    if (host) {
+      host.replaceChildren();
+      const list = Array.isArray(data.collection) ? data.collection : [];
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'un-empty';
+        empty.textContent = 'Купленные коллекционные ники появятся здесь.';
+        host.append(empty);
+      } else {
+        list.forEach((item) => {
+          if (!item || !item.username) return;
+          const card = document.createElement('article');
+          card.className = 'un-card ' + kisUnRarityClass(item.rarity) + (item.equipped ? ' is-equipped' : '');
+          card.dataset.username = item.username;
+          const top = document.createElement('div');
+          top.className = 'un-card-top';
+          const nick = document.createElement('b');
+          nick.className = 'un-card-nick';
+          nick.textContent = '@' + item.username;
+          const rar = document.createElement('span');
+          rar.className = 'un-rarity';
+          rar.textContent = kisUnRarityLabel(item.rarity);
+          top.append(nick, rar);
+          card.append(top);
+          if (item.caption) {
+            const cap = document.createElement('p');
+            cap.className = 'username-caption un-card-caption';
+            cap.textContent = item.caption;
+            card.append(cap);
+          }
+          if (item.acquired_at) {
+            const date = document.createElement('small');
+            date.className = 'un-card-date';
+            date.textContent = 'Куплен ' + new Date(item.acquired_at).toLocaleDateString('ru-RU');
+            card.append(date);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'un-equip-btn' + (item.equipped ? ' is-equipped' : '');
+          btn.textContent = item.equipped ? 'Надет' : 'Надеть';
+          btn.disabled = !!item.equipped;
+          btn.dataset.unEquip = item.username;
+          if (!item.equipped) btn.onclick = () => kisEquipUsername(item, btn, $('usernameCollectionStatus'));
+          card.append(btn);
+          host.append(card);
+        });
+      }
+    }
+  }
+
+  function kisRenderUsernameMarket(errorText) {
+    const host = $('usernameMarket');
+    if (!host) return;
+    host.replaceChildren();
+    if (errorText) {
+      const e = document.createElement('div');
+      e.className = 'un-empty un-error';
+      e.textContent = errorText;
+      host.append(e);
+      return;
+    }
+    if (!kisUnMarket.length) {
+      const e = document.createElement('div');
+      e.className = 'un-empty';
+      e.textContent = 'Свободных коллекционных ников сейчас нет — загляни позже.';
+      host.append(e);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    kisUnMarket.forEach((item) => {
+      if (!item || !item.id || !item.username) return;
+      const card = document.createElement('article');
+      card.className = 'un-card un-market-card ' + kisUnRarityClass(item.rarity);
+      card.dataset.listingId = String(item.id);
+      card.dataset.username = item.username;
+      const top = document.createElement('div');
+      top.className = 'un-card-top';
+      const nick = document.createElement('b');
+      nick.className = 'un-card-nick';
+      nick.textContent = '@' + item.username;
+      const rar = document.createElement('span');
+      rar.className = 'un-rarity';
+      rar.textContent = kisUnRarityLabel(item.rarity);
+      top.append(nick, rar);
+      card.append(top);
+      if (item.caption) {
+        const cap = document.createElement('p');
+        cap.className = 'username-caption un-card-caption';
+        cap.textContent = item.caption;
+        card.append(cap);
+      }
+      const foot = document.createElement('div');
+      foot.className = 'un-card-foot';
+      const price = document.createElement('b');
+      price.className = 'un-price';
+      price.textContent = Number(item.price || 0) === 0 ? 'Бесплатно' : kischatCoins(Number(item.price || 0));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'un-buy-btn';
+      btn.dataset.unBuy = String(item.id);
+      btn.textContent = 'Купить';
+      btn.onclick = () => kisBuyUsername(item, btn);
+      foot.append(price, btn);
+      card.append(foot);
+      frag.append(card);
+    });
+    host.append(frag);
+  }
+
+  window.__kisLoadUsernames = async function () {
+    const status = $('usernameMarketStatus');
+    const cstatus = $('usernameCollectionStatus');
+    const sort = ($('usernameSort') && $('usernameSort').value) || 'rarity';
+    const results = await Promise.all([
+      kisRpcSafe('get_kischat_username_marketplace', { p_sort: sort }),
+      kisRpcSafe('get_kischat_user_usernames', { p_user_id: null })
+    ]);
+    const mkt = results[0] || { error: new Error('Нет ответа.'), data: null, missing: false };
+    const coll = results[1] || { error: new Error('Нет ответа.'), data: null, missing: false };
+    if (mkt.error) {
+      kisUnMarket = [];
+      const msg = mkt.missing ? 'Маркетплейс ников ещё не подключён на сервере.' : rpcErrorMessage(mkt.error, KIS_UN_MIG);
+      kisRenderUsernameMarket(msg);
+      if (status) setStatus(status, mkt.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : msg, 'error');
+    } else {
+      kisUnMarket = Array.isArray(mkt.data) ? mkt.data : [];
+      kisRenderUsernameMarket('');
+      if (status && status.classList.contains('error')) setStatus(status, '', '');
+    }
+    if (coll.error) {
+      kisUnData = { collection: [] };
+      kisRenderUsernameCollection();
+      if (cstatus) setStatus(cstatus, coll.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(coll.error, KIS_UN_MIG), 'error');
+    } else {
+      kisUnData = (coll.data && typeof coll.data === 'object' && !Array.isArray(coll.data)) ? coll.data : { collection: [] };
+      kisRenderUsernameCollection();
+      if (cstatus && cstatus.classList.contains('error')) setStatus(cstatus, '', '');
+    }
+    try { kisUpdateProfileShowcase(); } catch (e) {}
+    return { market: kisUnMarket, data: kisUnData };
+  };
+
+  async function kisEquipUsername(item, btn, statusEl) {
+    if (!item || !item.username || !btn || btn.disabled) return;
+    const status = statusEl || $('usernameCollectionStatus');
+    btn.disabled = true;
+    setStatus(status, 'Надеваем @' + item.username + '…', '');
+    const res = await kisRpcSafe('equip_kischat_collectible_username', { p_username: item.username });
+    if (res.error) {
+      setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+      btn.disabled = false;
+      return;
+    }
+    const data = res.data || {};
+    const username = String(data.username || item.username);
+    if (typeof myProfile !== 'undefined' && myProfile) myProfile.username = username;
+    const input = $('usernameInput');
+    if (input) input.value = username;
+    if (typeof showSystemNotice === 'function') showSystemNotice('Ник @' + username + ' надет на профиль ✨');
+    try { updateMyProfileDisplay(); } catch (e) {}
+    try { if (typeof refreshCurrentSearch === 'function') await refreshCurrentSearch(); } catch (e) {}
+    try { if (typeof refreshChatList === 'function') await refreshChatList(); } catch (e) {}
+    setStatus(status, '@' + username + ' теперь на твоём профиле.' + (item.caption ? ' Подпись: ' + item.caption : ''), 'ok');
+    await window.__kisLoadUsernames();
+  }
+
+  async function kisBuyUsername(item, btn) {
+    if (!item || !item.id || !item.username || !btn || btn.disabled) return;
+    const price = Number(item.price || 0);
+    const captionPart = item.caption ? ' с подписью «' + item.caption + '»' : '';
+    if (!kischatConfirmPurchase('Купить коллекционный ник @' + item.username + captionPart + ' за ' + kischatCoins(price) + '?\nСумма спишется с баланса KisCoins, а ник сразу станет твоим основным.')) return;
+    const status = $('usernameMarketStatus');
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Покупаем…';
+    setStatus(status, 'Покупаем @' + item.username + '…', '');
+    const res = await kisRpcSafe('buy_kischat_username', { p_listing_id: item.id });
+    if (res.error) {
+      setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+      btn.disabled = false;
+      btn.textContent = oldText;
+      return;
+    }
+    const data = res.data || {};
+    const username = String(data.username || item.username);
+    if (typeof myProfile !== 'undefined' && myProfile) myProfile.username = username;
+    const input = $('usernameInput');
+    if (input) input.value = username;
+    if (typeof showSystemNotice === 'function') showSystemNotice('Куплен коллекционный ник @' + username + ' за ' + kischatCoins(Number(data.price != null ? data.price : price)) + ' 🎉');
+    if (typeof launchConfetti === 'function') launchConfetti();
+    try { if (typeof refreshEconomyUI === 'function') await refreshEconomyUI(); } catch (e) {}
+    try { updateMyProfileDisplay(); } catch (e) {}
+    try { if (typeof refreshCurrentSearch === 'function') await refreshCurrentSearch(); } catch (e) {}
+    try { if (typeof refreshChatList === 'function') await refreshChatList(); } catch (e) {}
+    setStatus(status, 'Ник @' + username + ' куплен и уже на твоём профиле.' + (item.caption ? ' Подпись: ' + item.caption : ''), 'ok');
+    await window.__kisLoadUsernames();
+  }
+
+  /* ------------------------------------------------ owner: username marketplace admin */
+  function kisAdminResetForm() {
+    const id = $('unAdminEditId'); if (id) id.value = '';
+    const un = $('unAdminUsername'); if (un) { un.disabled = false; un.value = ''; }
+    const cap = $('unAdminCaption'); if (cap) cap.value = '';
+    const rar = $('unAdminRarity'); if (rar) rar.value = 'rare';
+    const price = $('unAdminPrice'); if (price) price.value = '1000';
+    const cancel = $('unAdminCancelEdit'); if (cancel) cancel.classList.add('hidden');
+    const create = $('unAdminCreate'); if (create) create.textContent = 'Создать ник';
+  }
+
+  function kisAdminEdit(item) {
+    if (!item || !item.id) return;
+    const id = $('unAdminEditId'); if (id) id.value = String(item.id);
+    const un = $('unAdminUsername'); if (un) { un.value = item.username || ''; un.disabled = true; }
+    const cap = $('unAdminCaption'); if (cap) cap.value = item.caption || '';
+    const rar = $('unAdminRarity'); if (rar) rar.value = ['common', 'rare', 'epic', 'legendary', 'mythic'].includes(item.rarity) ? item.rarity : 'rare';
+    const price = $('unAdminPrice'); if (price) price.value = item.price != null ? item.price : 0;
+    const cancel = $('unAdminCancelEdit'); if (cancel) cancel.classList.remove('hidden');
+    const create = $('unAdminCreate'); if (create) create.textContent = 'Сохранить изменения';
+    setStatus($('unAdminStatus'), 'Редактируем @' + item.username + '. Изменить можно подпись, редкость и цену.', '');
+  }
+
+  async function kisAdminSubmit() {
+    const status = $('unAdminStatus');
+    const id = String($('unAdminEditId')?.value || '').trim();
+    const usernameRaw = String($('unAdminUsername')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+    const caption = String($('unAdminCaption')?.value || '').trim();
+    const rarity = String($('unAdminRarity')?.value || 'rare');
+    const price = Number($('unAdminPrice')?.value);
+    if (caption.length > 80) { setStatus(status, 'Подпись под ником — максимум 80 символов.', 'error'); return; }
+    if (!Number.isInteger(price) || price < 0 || price > 1000000) { setStatus(status, 'Цена должна быть целым числом от 0 до 1 000 000 KisCoins.', 'error'); return; }
+    if (!id && !/^[a-z0-9_]{3,20}$/.test(usernameRaw)) { setStatus(status, 'Ник: 3–20 символов, только латиница, цифры и _.', 'error'); return; }
+    const btn = $('unAdminCreate');
+    if (btn) btn.disabled = true;
+    setStatus(status, id ? 'Сохраняем изменения…' : 'Создаём ник…', '');
+    const res = id
+      ? await kisRpcSafe('admin_update_kischat_username_listing', { p_id: id, p_caption: caption, p_rarity: rarity, p_price: price })
+      : await kisRpcSafe('admin_create_kischat_username_listing', { p_username: usernameRaw, p_caption: caption, p_rarity: rarity, p_price: price });
+    if (btn) btn.disabled = false;
+    if (res.error) {
+      setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+      return;
+    }
+    const data = res.data || {};
+    const uname = String(data.username || usernameRaw);
+    setStatus(status, id ? ('Ник @' + uname + ' обновлён.') : ('Ник @' + uname + ' добавлен в маркетплейс.'), 'ok');
+    kisAdminResetForm();
+    await window.__kisLoadUsernameAdmin();
+    if (typeof window.__kisLoadUsernames === 'function') window.__kisLoadUsernames();
+  }
+
+  async function kisAdminDelete(item) {
+    if (!item || !item.id) return;
+    if (!window.confirm('Удалить коллекционный ник @' + item.username + ' из маркетплейса? Проданные ники удалить нельзя.')) return;
+    const status = $('unAdminStatus');
+    setStatus(status, 'Удаляем @' + item.username + '…', '');
+    const res = await kisRpcSafe('admin_delete_kischat_username_listing', { p_id: item.id });
+    if (res.error) {
+      setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+      return;
+    }
+    setStatus(status, 'Ник @' + item.username + ' удалён из маркетплейса.', 'ok');
+    if ($('unAdminEditId') && String($('unAdminEditId').value) === String(item.id)) kisAdminResetForm();
+    await window.__kisLoadUsernameAdmin();
+    if (typeof window.__kisLoadUsernames === 'function') window.__kisLoadUsernames();
+  }
+
+  window.__kisLoadUsernameAdmin = async function () {
+    const status = $('unAdminStatus');
+    const res = await kisRpcSafe('admin_get_kischat_username_stats', {});
+    if (res.error) {
+      const sum = $('unAdminSummary'); if (sum) sum.replaceChildren();
+      const list = $('unAdminList'); if (list) list.replaceChildren();
+      if (status && (res.missing || !status.classList.contains('error'))) setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+      return;
+    }
+    const data = (res.data && typeof res.data === 'object') ? res.data : {};
+    const listings = Array.isArray(data.listings) ? data.listings : [];
+    const summary = data.summary || {};
+    const sum = $('unAdminSummary');
+    if (sum) {
+      sum.replaceChildren();
+      const cells = [
+        ['Всего', summary.total || 0],
+        ['В продаже', summary.available || 0],
+        ['Продано', summary.sold || 0],
+        ['Выручка', Number(summary.revenue || 0).toLocaleString('ru-RU') + ' KisCoins']
+      ];
+      cells.forEach((pair) => {
+        const c = document.createElement('div');
+        c.className = 'un-admin-sum-cell';
+        const l = document.createElement('small'); l.textContent = pair[0];
+        const b = document.createElement('b'); b.textContent = String(pair[1]);
+        c.append(l, b);
+        sum.append(c);
+      });
+    }
+    const list = $('unAdminList');
+    if (list) {
+      list.replaceChildren();
+      if (!listings.length) {
+        const empty = document.createElement('div');
+        empty.className = 'un-empty';
+        empty.textContent = 'В маркетплейсе ников пока нет объявлений.';
+        list.append(empty);
+      } else {
+        listings.forEach((item) => {
+          if (!item || !item.id) return;
+          const row = document.createElement('article');
+          row.className = 'un-admin-row ' + (item.status === 'sold' ? 'is-sold' : 'is-available') + ' ' + kisUnRarityClass(item.rarity);
+          row.dataset.unAdminId = String(item.id);
+          const copy = document.createElement('div');
+          copy.className = 'un-admin-copy';
+          const top = document.createElement('div');
+          top.className = 'un-admin-top';
+          const nick = document.createElement('b');
+          nick.textContent = '@' + (item.username || '');
+          const badge = document.createElement('span');
+          badge.className = 'un-admin-badge ' + (item.status === 'sold' ? 'is-sold' : 'is-available');
+          badge.textContent = item.status === 'sold' ? 'Продан' : (item.status === 'archived' ? 'Архив' : 'В продаже');
+          top.append(nick, badge);
+          copy.append(top);
+          const meta = document.createElement('small');
+          meta.className = 'un-admin-meta';
+          meta.textContent = kisUnRarityLabel(item.rarity) + ' · ' + kischatCoins(Number(item.price || 0)) + (item.sold_price != null ? ' · продан за ' + kischatCoins(Number(item.sold_price)) : '');
+          copy.append(meta);
+          if (item.caption) {
+            const cap = document.createElement('small');
+            cap.className = 'username-caption';
+            cap.textContent = item.caption;
+            copy.append(cap);
+          }
+          if (item.status === 'sold' && item.sold_to_username) {
+            const buyer = document.createElement('small');
+            buyer.className = 'un-admin-buyer';
+            buyer.textContent = 'Покупатель: @' + item.sold_to_username + (item.sold_at ? ' · ' + new Date(item.sold_at).toLocaleString('ru-RU') : '');
+            copy.append(buyer);
+          }
+          const actions = document.createElement('div');
+          actions.className = 'un-admin-actions';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'subtle-btn';
+          editBtn.dataset.unAdminAction = 'edit';
+          editBtn.textContent = 'Изменить';
+          editBtn.onclick = () => kisAdminEdit(item);
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'subtle-btn un-admin-del';
+          delBtn.dataset.unAdminAction = 'delete';
+          delBtn.textContent = 'Удалить';
+          delBtn.disabled = item.status === 'sold';
+          delBtn.title = item.status === 'sold' ? 'Проданный ник удалить нельзя' : 'Удалить из маркетплейса';
+          if (item.status !== 'sold') delBtn.onclick = () => kisAdminDelete(item);
+          actions.append(editBtn, delBtn);
+          row.append(copy, actions);
+          list.append(row);
+        });
+      }
+    }
+    if (status && status.classList.contains('error')) setStatus(status, '', '');
+  };
+
+  /* ------------------------------------------------ QR-code login */
+  let kisQrCurrentCode = null;
+  let kisQrExpiresAt = 0;
+  let kisQrPollTimer = null;
+  let kisQrTickTimer = null;
+  let kisQrStarting = false;
+  let kisQrLastApproved = '';
+  let kisQrApproveCode = null;
+  let kisQrHandledParam = '';
+  let kisQrLoginBusy = false;
+
+  function kisQrStopTimers() {
+    if (kisQrPollTimer) { clearInterval(kisQrPollTimer); kisQrPollTimer = null; }
+    if (kisQrTickTimer) { clearInterval(kisQrTickTimer); kisQrTickTimer = null; }
+  }
+
+  function kisQrRenderCode(code) {
+    const box = $('qrLoginBox');
+    if (!box) return;
+    box.replaceChildren();
+    const text = String(code || '');
+    if (!text) {
+      const ph = document.createElement('div');
+      ph.className = 'qr-placeholder';
+      ph.textContent = 'QR-код недоступен.';
+      box.append(ph);
+      return;
+    }
+    const link = window.location.origin + window.location.pathname + '?qr=' + encodeURIComponent(text);
+    let svg = '';
+    try {
+      if (typeof window.qrcode === 'function') {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(link);
+        qr.make();
+        svg = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true, alt: { text: 'QR-код для входа в KisChat' } });
+      }
+    } catch (e) { svg = ''; }
+    if (svg) {
+      const wrap = document.createElement('div');
+      wrap.className = 'qr-svg';
+      wrap.innerHTML = svg;
+      box.append(wrap);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'qr-placeholder';
+      ph.textContent = 'Не удалось нарисовать QR — введи код вручную.';
+      box.append(ph);
+    }
+    const codeNode = $('qrLoginCode');
+    if (codeNode) codeNode.textContent = text;
+    const copyBtn = $('qrLoginCopy');
+    if (copyBtn) copyBtn.disabled = false;
+  }
+
+  function kisQrUpdateCountdown() {
+    const expire = $('qrLoginExpire');
+    if (!expire) return;
+    if (!kisQrCurrentCode || !kisQrExpiresAt) { expire.textContent = ''; expire.classList.remove('is-expired'); return; }
+    const left = Math.max(0, Math.round((kisQrExpiresAt - Date.now()) / 1000));
+    if (left > 0) {
+      expire.textContent = 'Код действует ещё ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      expire.classList.remove('is-expired');
+    } else {
+      expire.textContent = 'Срок действия кода истёк — нажми «Новый QR-код».';
+      expire.classList.add('is-expired');
+    }
+  }
+
+  function kisQrSchedule() {
+    kisQrStopTimers();
+    kisQrUpdateCountdown();
+    kisQrTickTimer = setInterval(kisQrUpdateCountdown, 1000);
+    kisQrPollTimer = setInterval(kisQrPoll, 2000);
+  }
+
+  function kisDecodeJwt(token) {
+    try {
+      const part = String(token || '').split('.')[1];
+      if (!part) return null;
+      let b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      let json = '';
+      for (let i = 0; i < bin.length; i += 1) json += '%' + ('00' + bin.charCodeAt(i).toString(16)).slice(-2);
+      return JSON.parse(decodeURIComponent(json));
+    } catch (e) { return null; }
+  }
+
+  async function kisQrLoginWithSession(data, code) {
+    const status = $('qrLoginStatus');
+    const access = String(data && data.access_token || '');
+    const refresh = String(data && data.refresh_token || '');
+    if (!access || !refresh) {
+      setStatus(status, 'Сервер вернул неполную сессию. Создай новый QR-код.', 'error');
+      return;
+    }
+    if (kisQrLastApproved === code || kisQrLoginBusy) return;
+    kisQrLastApproved = code;
+    kisQrLoginBusy = true;
+    try {
+      const payload = kisDecodeJwt(access) || {};
+      const uid = String(payload.sub || payload.user_id || '');
+      if (!uid) throw new Error('Не удалось определить аккаунт из сессии. Создай новый QR-код.');
+      const session = { access_token: access, refresh_token: refresh, user: { id: uid, email: payload.email || '' } };
+      if (typeof window.attachSessionToAccount !== 'function' || typeof window.start !== 'function') {
+        throw new Error('Приложение ещё не готово. Попробуй ещё раз через пару секунд.');
+      }
+      await window.attachSessionToAccount(session);
+      try { user = session.user; } catch (e) {}
+      const linkId = String(data && data.link_id || '');
+      if (linkId) {
+        try { localStorage.setItem('kischat_qr_link_id', linkId); } catch (e) {}
+      }
+      await window.start();
+      setStatus(status, 'Вход выполнен!', 'ok');
+      const overlay = $('qrLoginOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (typeof showSystemNotice === 'function') showSystemNotice('Вход по QR-коду выполнен ✅');
+      try { if (typeof window.kischatConfirmPurchase === 'function') {} } catch (e) {}
+      if (typeof window.__kisRefreshGiftStatus === 'function') { try { await window.__kisRefreshGiftStatus(); } catch (e) {} }
+    } catch (e) {
+      kisQrLastApproved = '';
+      setStatus(status, e.message || 'Не удалось войти по QR-коду.', 'error');
+      kisQrSchedule();
+    } finally {
+      kisQrLoginBusy = false;
+    }
+  }
+
+  async function kisQrPoll() {
+    if (!kisQrCurrentCode) return;
+    if (Date.now() > kisQrExpiresAt + 1500) {
+      kisQrStopTimers();
+      kisQrUpdateCountdown();
+      setStatus($('qrLoginStatus'), 'Срок действия QR-кода истёк. Нажми «Новый QR-код».', 'error');
+      return;
+    }
+    const code = kisQrCurrentCode;
+    const res = await kisRpcSafe('get_kischat_qr_login_status', { p_code: code });
+    if (res.error || !res.data || code !== kisQrCurrentCode) return;
+    const data = res.data;
+    if (data.status === 'pending') {
+      if (data.expires_at) {
+        const exp = new Date(data.expires_at).getTime();
+        if (!isNaN(exp)) kisQrExpiresAt = exp;
+      }
+      return;
+    }
+    if (data.status === 'approved') {
+      kisQrStopTimers();
+      setStatus($('qrLoginStatus'), 'Вход подтверждён — выполняем вход…', 'ok');
+      await kisQrLoginWithSession(data, code);
+      return;
+    }
+    if (data.status === 'expired' || data.status === 'consumed') {
+      kisQrStopTimers();
+      const expire = $('qrLoginExpire');
+      if (expire) { expire.textContent = ''; expire.classList.remove('is-expired'); }
+      setStatus($('qrLoginStatus'), data.status === 'consumed' ? 'Этот QR-код уже использован. Создай новый.' : 'Срок действия QR-кода истёк. Нажми «Новый QR-код».', 'error');
+    }
+  }
+
+  async function kisQrStart() {
+    if (kisQrStarting) return;
+    kisQrStarting = true;
+    kisQrStopTimers();
+    kisQrCurrentCode = null;
+    kisQrLastApproved = '';
+    const status = $('qrLoginStatus');
+    const sub = $('qrLoginSubtitle');
+    const expire = $('qrLoginExpire');
+    const codeNode = $('qrLoginCode');
+    const copyBtn = $('qrLoginCopy');
+    if (sub) sub.textContent = 'Отсканируй QR-код телефоном, на котором уже открыт KisChat';
+    if (expire) { expire.textContent = ''; expire.classList.remove('is-expired'); }
+    if (codeNode) codeNode.textContent = '••••••••';
+    if (copyBtn) copyBtn.disabled = true;
+    const box = $('qrLoginBox');
+    if (box) {
+      box.replaceChildren();
+      const ph = document.createElement('div');
+      ph.className = 'qr-placeholder';
+      ph.textContent = 'Генерируем QR-код…';
+      box.append(ph);
+    }
+    setStatus(status, 'Создаём QR-код…', '');
+    try {
+      if (typeof window.ensureDb === 'function') { try { await window.ensureDb(); } catch (e) {} }
+      const res = await kisRpcSafe('create_kischat_qr_login', {});
+      if (res.error) {
+        setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+        if (box) {
+          box.replaceChildren();
+          const ph = document.createElement('div');
+          ph.className = 'qr-placeholder is-error';
+          ph.textContent = 'Вход по QR-коду пока недоступен.';
+          box.append(ph);
+        }
+        return;
+      }
+      const data = (res.data && typeof res.data === 'object') ? res.data : {};
+      const code = String(data.code || '').trim();
+      if (!code) throw new Error('Сервер не вернул код входа.');
+      kisQrCurrentCode = code;
+      const parsed = data.expires_at ? new Date(data.expires_at).getTime() : NaN;
+      kisQrExpiresAt = !isNaN(parsed) ? parsed : (Date.now() + Number(data.expires_in || 180) * 1000);
+      kisQrRenderCode(code);
+      setStatus(status, 'Ожидаем подтверждение на телефоне…', '');
+      kisQrSchedule();
+    } catch (e) {
+      setStatus(status, e.message || 'Не удалось создать QR-код.', 'error');
+    } finally {
+      kisQrStarting = false;
+    }
+  }
+
+  function kisOpenQrApprove(code) {
+    const c = String(code || '').trim();
+    if (!c) return;
+    kisQrApproveCode = c;
+    const overlay = $('qrApproveOverlay');
+    if (!overlay) return;
+    const codeNode = $('qrApproveOverlayCode');
+    if (codeNode) codeNode.textContent = c;
+    const btn = $('qrApproveOverlayConfirm');
+    if (btn) btn.disabled = false;
+    setStatus($('qrApproveOverlayStatus'), '', '');
+    overlay.classList.remove('hidden');
+  }
+
+  async function kisConfirmQrApprove() {
+    const code = kisQrApproveCode || '';
+    const status = $('qrApproveOverlayStatus');
+    const btn = $('qrApproveOverlayConfirm');
+    if (!code || !btn || btn.disabled) return;
+    btn.disabled = true;
+    setStatus(status, 'Получаем сессию и подтверждаем вход…', '');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      let session = null;
+      try {
+        const got = await db.auth.getSession();
+        session = got && got.data ? got.data.session : null;
+      } catch (e) {}
+      if (!session || !session.access_token || !session.refresh_token) {
+        try {
+          const ref = await db.auth.refreshSession();
+          if (ref && ref.data) session = ref.data.session;
+        } catch (e) {}
+      }
+      if (!session || !session.access_token || !session.refresh_token) {
+        throw new Error('Не удалось получить сессию текущего устройства. Войди в аккаунт заново.');
+      }
+      const res = await kisRpcSafe('approve_kischat_qr_login', {
+        p_code: code,
+        p_access_token: session.access_token,
+        p_refresh_token: session.refresh_token
+      });
+      if (res.error) {
+        setStatus(status, res.missing ? kisMissingMigrationMessage(KIS_UN_MIG) : rpcErrorMessage(res.error, KIS_UN_MIG), 'error');
+        btn.disabled = false;
+        return;
+      }
+      if (!res.data || !res.data.ok) throw new Error('Не удалось подтвердить вход.');
+      setStatus(status, 'Вход подтверждён! На другом устройстве откроется KisChat.', 'ok');
+      setTimeout(() => {
+        const overlay = $('qrApproveOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        kisQrApproveCode = null;
+      }, 900);
+    } catch (e) {
+      setStatus(status, e.message || 'Не удалось подтвердить вход.', 'error');
+      btn.disabled = false;
+    }
+  }
+
+  function kisHandleQrParam(force) {
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      const qr = String(params.get('qr') || '').trim();
+      if (!qr) return false;
+      if (!force && kisQrHandledParam === qr) return false;
+      if (typeof user === 'undefined' || !user) return false;
+      const overlay = $('qrApproveOverlay');
+      if (!overlay) return false;
+      kisQrHandledParam = qr;
+      kisOpenQrApprove(qr);
+      return true;
+    } catch (e) { return false; }
+  }
+  window.__kisHandleQrParam = kisHandleQrParam;
+
+  function kisAfterLoginTasks() {
+    if (typeof user === 'undefined' || !user) return;
+    try { kisHandleQrParam(); } catch (e) {}
+    try { window.__kisRefreshGiftStatus(); } catch (e) {}
+    try { kisUpdateProfileShowcase(); } catch (e) {}
+  }
+
+  /* ------------------------------------------------ event bindings: usernames + QR + settings preview */
+  on($('usernameSort'), 'change', () => { window.__kisLoadUsernames(); });
+  on($('usernameCollectionRefresh'), 'click', () => { window.__kisLoadUsernames(); });
+  on($('usernameMarketRefresh'), 'click', () => { window.__kisLoadUsernames(); });
+  on($('unAdminCreate'), 'click', kisAdminSubmit);
+  on($('unAdminCancelEdit'), 'click', () => { kisAdminResetForm(); setStatus($('unAdminStatus'), '', ''); });
+  on($('unAdminRefresh'), 'click', () => { window.__kisLoadUsernameAdmin(); });
+  on($('openSettings'), 'click', () => { try { kisUpdateProfileShowcase(); } catch (e) {} });
+
+  on($('openQrLogin'), 'click', () => {
+    $('qrLoginOverlay')?.classList.remove('hidden');
+    kisQrStart();
+  });
+  on($('qrLoginRefresh'), 'click', () => kisQrStart());
+  on($('qrLoginClose'), 'click', () => {
+    kisQrStopTimers();
+    $('qrLoginOverlay')?.classList.add('hidden');
+    kisQrCurrentCode = null;
+  });
+  if ($('qrLoginOverlay')) $('qrLoginOverlay').addEventListener('click', (e) => {
+    if (e.target !== $('qrLoginOverlay')) return;
+    kisQrStopTimers();
+    $('qrLoginOverlay').classList.add('hidden');
+    kisQrCurrentCode = null;
+  });
+  on($('qrLoginCopy'), 'click', async () => {
+    const code = kisQrCurrentCode;
+    const status = $('qrLoginStatus');
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setStatus(status, 'Код скопирован.', 'ok');
+    } catch (e) {
+      setStatus(status, 'Не удалось скопировать автоматически — выдели код и скопируй вручную.', 'error');
+    }
+  });
+  on($('qrApproveBtn'), 'click', () => {
+    const input = $('qrApproveInput');
+    const code = String(input?.value || '').trim().replace(/\s+/g, '');
+    if (!code) { setStatus($('qrApproveStatus'), 'Вставь код из QR-окна.', 'error'); return; }
+    if (input) input.value = '';
+    setStatus($('qrApproveStatus'), '', '');
+    kisOpenQrApprove(code);
+  });
+  on($('qrApproveOverlayConfirm'), 'click', kisConfirmQrApprove);
+  on($('qrApproveOverlayCancel'), 'click', () => {
+    $('qrApproveOverlay')?.classList.add('hidden');
+    kisQrApproveCode = null;
+  });
+  if ($('qrApproveOverlay')) $('qrApproveOverlay').addEventListener('click', (e) => {
+    if (e.target !== $('qrApproveOverlay')) return;
+    $('qrApproveOverlay').classList.add('hidden');
+    kisQrApproveCode = null;
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const order = ['usernamePreviewOverlay', 'giftInfoOverlay', 'qrApproveOverlay', 'qrLoginOverlay'];
+    let hit = null;
+    for (let i = 0; i < order.length; i += 1) {
+      const node = $(order[i]);
+      if (node && !node.classList.contains('hidden')) { hit = node; break; }
+    }
+    if (!hit) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (hit.id === 'qrLoginOverlay') {
+      kisQrStopTimers();
+      hit.classList.add('hidden');
+      kisQrCurrentCode = null;
+    } else if (hit.id === 'qrApproveOverlay') {
+      hit.classList.add('hidden');
+      kisQrApproveCode = null;
+    } else if (hit.id === 'giftInfoOverlay') {
+      closeKisGiftInfo();
+    } else {
+      hit.classList.add('hidden');
+    }
+  }, true);
+
+  if (typeof window.start === 'function') {
+    const kisBaseStart = window.start;
+    window.start = async function () {
+      const out = await kisBaseStart.apply(this, arguments);
+      setTimeout(() => { try { kisAfterLoginTasks(); } catch (e) {} }, 0);
+      return out;
+    };
+  }
+
+  setTimeout(() => { try { kisAfterLoginTasks(); } catch (e) {} }, 1200);
+  setInterval(() => {
+    if (typeof user !== 'undefined' && user) {
+      try { if (kisHandleQrParam()) return; } catch (e) {}
+    }
+  }, 1500);
+
   /* ==================================================== Limited Gifts */
   const LG_MIGRATION = '007_kischat_limited_gifts.sql';
   const LG_MIGRATION_WEAR = '009_kischat_limited_wear_fee.sql';
+  const LG_MIGRATION_APPEARANCE = '011_kischat_limited_gift_appearance.sql';
+  const LG_CUSTOMIZE_PRICE = 50;
   const LG_BUCKET = 'kischat-limited-gifts';
   const LG_RARITY = {
     common: { label: 'Common', ru: 'Обычный', icon: '✦', rank: 1 },
@@ -1044,6 +2439,46 @@
   function lgWearColor(value) {
     const v = String(value || '').trim().toLowerCase();
     return /^#[0-9a-f]{6}$/.test(v) ? v : '#6d5cff';
+  }
+
+  function lgConfirm(message) {
+    try {
+      if (typeof kischatConfirmPurchase === 'function') return !!kischatConfirmPurchase(message);
+      if (typeof window.confirm === 'function') return !!window.confirm(message);
+    } catch (e) { console.warn('confirm', e); }
+    return true;
+  }
+
+  function lgGiftLook(item) {
+    const src = item || {};
+    const hasOwnColor = src.wear_color != null && String(src.wear_color).trim() !== '';
+    const hasOwnEmojis = Array.isArray(src.wear_emojis) && src.wear_emojis.length > 0;
+    const color = lgWearColor(hasOwnColor ? src.wear_color : src.collection_wear_color);
+    const emojis = hasOwnEmojis ? lgEmojiList(src.wear_emojis) : lgEmojiList(src.collection_wear_emojis);
+    return { color, emojis, custom: !!src.appearance_custom };
+  }
+
+  function lgLookChip(item, cls) {
+    const look = lgGiftLook(item);
+    const wrap = lgEl('div', 'lg-look' + (cls ? ' ' + cls : ''));
+    wrap.dataset.lgLookColor = look.color;
+    wrap.dataset.lgLookCustom = look.custom ? '1' : '0';
+    const dot = lgEl('span', 'lg-look-dot');
+    dot.style.background = look.color;
+    dot.setAttribute('aria-hidden', 'true');
+    wrap.append(dot);
+    wrap.append(lgEl('span', 'lg-look-emojis', look.emojis.length ? look.emojis.slice(0, 6).join(' ') : '🎁'));
+    wrap.append(lgEl('span', 'lg-look-label', look.custom ? 'Индивидуально' : 'Оформление'));
+    return wrap;
+  }
+
+  async function lgRefreshGiftStatusUI() {
+    try {
+      if (typeof window.__kisRefreshGiftStatus === 'function') await window.__kisRefreshGiftStatus();
+    } catch (e) {}
+    try {
+      if (typeof window.__kisRefreshShowcase === 'function') window.__kisRefreshShowcase();
+    } catch (e) {}
   }
 
   function lgBuildEmojiLayer(emojis, count) {
@@ -1262,6 +2697,7 @@
       meta.append(lgEl('span', 'lg-edition', 'Серия ' + item.serial_label + ' из ' + Number(item.total_supply).toLocaleString('ru-RU')));
       meta.append(lgEl('span', null, lgDate(item.acquired_at).split(',')[0]));
       body.append(meta);
+      body.append(lgLookChip(item, 'lg-card-look'));
       if (item.listing_id) {
         const flag = lgEl('div', 'lg-listing-flag');
         flag.append(lgEl('span', null, 'На продаже · ' + lgCoins(item.listing_price)));
@@ -1453,6 +2889,7 @@
       }
       await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadOwnLimitedAppearance()]);
       await lgRefreshOpenPublicAppearance();
+      await lgRefreshGiftStatusUI();
       if (ownerVisible()) loadLimitedAdmin();
     } catch (e) {
       setStatus(status, rpcErrorMessage(e, LG_MIGRATION_WEAR), 'error');
@@ -1485,6 +2922,7 @@
     meta.append(lgEl('span', 'lg-edition', 'Продавец: @' + (item.seller_username || 'пользователь')));
     meta.append(lgEl('span', 'lg-edition', 'Серия ' + (item.serial_label || ('#' + item.serial_number)) + ' / ' + Number(item.total_supply).toLocaleString('ru-RU')));
     body.append(meta);
+    body.append(lgLookChip(item, 'lg-card-look'));
     const foot = lgEl('div', 'lg-card-foot');
     foot.append(lgEl('span', 'lg-price', lgCoins(item.price)));
     const buy = lgEl('button', 'lg-btn', item.is_mine ? 'Ваш лот' : 'Купить');
@@ -1556,6 +2994,8 @@
   async function lgBuyListing(item, btn, statusEl) {
     if (!item || !item.listing_id) return;
     if (lgMarketPurchase && lgMarketPurchase.listingId === item.listing_id && lgMarketPurchase.busy) return;
+    const confirmed = lgConfirm('Купить подарок «' + (item.title || 'Лимитированный подарок') + '» ' + (item.serial_label || ('#' + (item.serial_number || ''))) + ' за ' + lgCoins(item.price) + '?\nСумма спишется с твоего баланса KisCoins, а подарок станет твоим.');
+    if (!confirmed) return;
     const reqId = (lgMarketPurchase && lgMarketPurchase.listingId === item.listing_id && lgMarketPurchase.requestId)
       ? lgMarketPurchase.requestId
       : ('mkt-' + lgUuid());
@@ -1885,6 +3325,9 @@
   async function lgBuyCollection(col, btn, status) {
     if (!col) return;
     if (lgPurchaseState && lgPurchaseState.collectionId === col.id && lgPurchaseState.busy) return;
+    const priceLabel = Number(col.price) === 0 ? 'бесплатно' : 'за ' + lgCoins(col.price);
+    const confirmed = lgConfirm('Купить лимитированный подарок «' + (col.title || '') + '» ' + priceLabel + '?\n' + (Number(col.price) === 0 ? 'Экземпляр с уникальным номером появится в твоей коллекции.' : 'Сумма спишется с твоего баланса KisCoins, а экземпляр с уникальным номером появится в твоей коллекции.'));
+    if (!confirmed) return;
     const reqId = (lgPurchaseState && lgPurchaseState.collectionId === col.id && lgPurchaseState.requestId)
       ? lgPurchaseState.requestId
       : ('lg-' + lgUuid());
@@ -1956,7 +3399,11 @@
       stats.append(lgStat('Владелец', g.owner_display_name ? (g.owner_display_name + (g.owner_username ? ' (@' + g.owner_username + ')' : '')) : (g.owner_username ? '@' + g.owner_username : '—')));
       stats.append(lgStat('Получен', lgDate(g.acquired_at)));
       stats.append(lgStat('Как получен', g.acquired_via === 'transfer' ? 'Передача' : (g.acquired_via === 'admin_grant' ? 'Выдан владельцем' : (g.acquired_via === 'marketplace' ? 'Маркетплейс' : 'Покупка') + (Number(g.acquired_price) > 0 ? ' за ' + lgCoins(g.acquired_price) : ''))));
+      const look = lgGiftLook(g);
+      stats.append(lgStat('Оформление', look.custom ? 'Индивидуальное' : 'Базовое'));
+      stats.append(lgStat('Цвет и эмодзи', look.color + ' · ' + (look.emojis.length ? look.emojis.join(' ') : '🎁')));
       info.append(stats);
+      info.append(lgLookChip(g, 'lg-detail-look'));
 
       const actions = lgEl('div', 'lg-detail-actions');
       const status = lgEl('div', 'lg-detail-status');
@@ -1980,6 +3427,52 @@
         wearBtn.setAttribute('aria-label', wearBtn.title);
         wearBtn.onclick = () => lgToggleWear(g, wearBtn, status);
         actions.append(wearBtn);
+
+        const custom = lgEl('div', 'lg-customize');
+        custom.id = 'lgCustomizeBox';
+        const cLab = lgEl('label', null, 'Оформление подарка · ' + LG_CUSTOMIZE_PRICE + ' KisCoins');
+        cLab.htmlFor = 'lgCustomColor';
+        const cRow = lgEl('div', 'lg-customize-row');
+        const cColor = document.createElement('input');
+        cColor.type = 'color';
+        cColor.id = 'lgCustomColor';
+        cColor.value = look.color;
+        cColor.setAttribute('aria-label', 'Цвет оформления подарка');
+        const cEmojis = document.createElement('input');
+        cEmojis.type = 'text';
+        cEmojis.id = 'lgCustomEmojis';
+        cEmojis.maxLength = 200;
+        cEmojis.placeholder = 'Эмодзи через пробел, до 12';
+        cEmojis.value = look.emojis.join(' ');
+        cEmojis.autocomplete = 'off';
+        cRow.append(cColor, cEmojis);
+        const presetRow = lgEl('div', 'lg-customize-presets');
+        ['✨', '🔥', '💎', '👑', '🎁', '💖', '🎄', '❄️', '🌙', '⭐', '🍀', '⚡'].forEach((emoji) => {
+          const chip = lgEl('button', 'lg-emoji-chip', emoji);
+          chip.type = 'button';
+          chip.title = 'Добавить ' + emoji;
+          chip.onclick = () => {
+            const cur = lgEmojiList(cEmojis.value);
+            if (!cur.includes(emoji) && cur.length < 12) {
+              cur.push(emoji);
+              cEmojis.value = cur.join(' ');
+            }
+            cEmojis.focus();
+          };
+          presetRow.append(chip);
+        });
+        const cActions = lgEl('div', 'lg-customize-actions');
+        const cBtn = lgEl('button', 'lg-btn', 'Настроить за ' + LG_CUSTOMIZE_PRICE + ' KisCoins');
+        cBtn.type = 'button';
+        cBtn.id = 'lgCustomizeButton';
+        cBtn.onclick = () => lgCustomizeGift(g, { color: cColor, emojis: cEmojis }, cBtn, status);
+        const cReset = lgEl('button', 'lg-btn lg-btn-ghost', 'Вернуть текущие');
+        cReset.type = 'button';
+        cReset.id = 'lgCustomizeReset';
+        cReset.onclick = () => { cColor.value = look.color; cEmojis.value = look.emojis.join(' '); };
+        cActions.append(cBtn, cReset);
+        custom.append(cLab, cRow, presetRow, cActions, lgEl('div', 'settings-note', 'Индивидуальный цвет и фоновые эмодзи для твоего экземпляра. Настройка стоит ' + LG_CUSTOMIZE_PRICE + ' KisCoins и списывается с баланса. Если подарок надет, профиль сразу перекрасится.'));
+        actions.append(custom);
       }
 
       if (g.is_owner && g.listing_id) {
@@ -2073,12 +3566,74 @@
       if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) {} }
       await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadOwnLimitedAppearance()]);
       lgRefreshOpenPublicAppearance();
+      await lgRefreshGiftStatusUI();
       if (ownerVisible()) loadLimitedAdmin();
       setTimeout(() => { if (gift && gift.id && !lgDetailOverlay.classList.contains('hidden')) openLgDetailGift(gift.id); }, 500);
     } catch (e) {
       setStatus(status, rpcErrorMessage(e, LG_MIGRATION), 'error');
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  async function lgCustomizeGift(gift, fields, btn, status) {
+    if (!gift || !gift.id) return;
+    const rawColor = String((fields && fields.color && fields.color.value) || '').trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(rawColor)) {
+      setStatus(status, 'Выбери цвет в формате #RRGGBB.', 'error');
+      return;
+    }
+    const rawEmojis = String((fields && fields.emojis && fields.emojis.value) || '').trim();
+    const tokens = rawEmojis ? rawEmojis.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean) : [];
+    const emojis = [];
+    const seen = new Set();
+    for (const token of tokens) {
+      if ([...token].length > 16) {
+        setStatus(status, 'Один эмодзи слишком длинный — максимум 16 символов.', 'error');
+        return;
+      }
+      if (!seen.has(token)) { seen.add(token); emojis.push(token); }
+    }
+    if (!emojis.length) {
+      setStatus(status, 'Добавь хотя бы один эмодзи для оформления.', 'error');
+      if (fields && fields.emojis && fields.emojis.focus) fields.emojis.focus();
+      return;
+    }
+    if (emojis.length > 12) {
+      setStatus(status, 'Фоновых эмодзи можно указать не больше 12.', 'error');
+      return;
+    }
+    const color = rawColor.toLowerCase();
+    const ok = lgConfirm('Настроить оформление подарка «' + (gift.title || '') + '» ' + (gift.serial_label || '') + ' за ' + LG_CUSTOMIZE_PRICE + ' KisCoins?\nСумма спишется с твоего баланса KisCoins, а экземпляр получит индивидуальный цвет и фоновые эмодзи.');
+    if (!ok) return;
+    if (btn) btn.disabled = true;
+    setStatus(status, 'Оформляем подарок…', '');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      const r = await db.rpc('customize_kischat_limited_gift', { p_gift_id: gift.id, p_color: color, p_emojis: emojis });
+      if (r.error) throw r.error;
+      const data = r.data || {};
+      const fee = Number(data.price != null ? data.price : LG_CUSTOMIZE_PRICE);
+      const nextColor = lgWearColor(data.wear_color || color);
+      const nextEmojis = lgEmojiList(data.wear_emojis && data.wear_emojis.length ? data.wear_emojis : emojis);
+      if (typeof showSystemNotice === 'function') showSystemNotice('Оформление подарка «' + (data.title || gift.title || '') + '» обновлено ✨ списано ' + lgCoins(fee));
+      if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) {} }
+      await Promise.all([loadLimitedMyGifts(), loadLimitedMarketplace(false), loadOwnLimitedAppearance()]);
+      await lgRefreshOpenPublicAppearance();
+      await lgRefreshGiftStatusUI();
+      if (ownerVisible()) loadLimitedAdmin();
+      if (lgDetailOverlay && !lgDetailOverlay.classList.contains('hidden') && lgDetailBody) {
+        const openSame = !!lgDetailBody.querySelector('#lgCustomizeBox');
+        if (openSame) {
+          await openLgDetailGift(gift.id);
+          const freshStatus = lgDetailBody.querySelector('.lg-detail-status');
+          if (freshStatus) setStatus(freshStatus, 'Оформление обновлено: ' + nextColor + ' · ' + nextEmojis.join(' ') + (data.balance != null ? ' · баланс ' + lgCoins(data.balance) : ''), 'ok');
+        }
+      }
+      if (btn && btn.isConnected) btn.disabled = false;
+    } catch (e) {
+      if (btn && btn.isConnected) btn.disabled = false;
+      setStatus(status, rpcErrorMessage(e, LG_MIGRATION_APPEARANCE), 'error');
     }
   }
 
