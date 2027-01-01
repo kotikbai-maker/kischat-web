@@ -179,7 +179,7 @@
   }
 
   /* Rebuild tabs whenever the modal opens or new sections appear. */
-  on($('openSettings'), 'click', () => { refreshSettingsUI(); if (ownerVisible()) loadCoinKeys(); });
+  on($('openSettings'), 'click', () => { refreshSettingsUI(); loadCoinBuyLink({ syncInput: true, report: true }); if (ownerVisible()) loadCoinKeys(); });
   on($('settingsOverlay'), 'click', (e) => { if (e.target === $('settingsOverlay')) { if ($('settingsSearch')) $('settingsSearch').value = ''; } });
   on($('closeSettings'), 'click', () => { if ($('settingsSearch')) $('settingsSearch').value = ''; });
 
@@ -207,18 +207,18 @@
     if (ownerBox) {
       new MutationObserver(() => {
         refreshSettingsUI();
-        if (ownerVisible()) loadCoinKeys();
+        if (ownerVisible()) { loadCoinKeys(); loadCoinBuyLink({ syncInput: true }); }
       }).observe(ownerBox, { attributes: true, attributeFilter: ['class'] });
     }
   }
   refreshSettingsUI('profile');
 
   /* --------------------------------------------------- promo keys (KisCoins) */
-  function rpcErrorMessage(err) {
+  function rpcErrorMessage(err, migrationFile) {
     const msg = String((err && (err.message || err.error_description || err.hint)) || err || '');
     const code = err && err.code;
     if (code === 'PGRST202' || /could not find the function|schema cache/i.test(msg)) {
-      return 'Сервер ещё не обновлён. Владельцу нужно один раз выполнить migrations/005_kischat_coin_keys.sql в Supabase SQL Editor.';
+      return 'Сервер ещё не обновлён. Владельцу нужно один раз выполнить migrations/' + (migrationFile || '005_kischat_coin_keys.sql') + ' в Supabase SQL Editor.';
     }
     if (code === '42501' || /permission denied/i.test(msg)) {
       return 'Недостаточно прав для этого действия.';
@@ -401,6 +401,79 @@
       }
       setStatus(status, 'Не удалось скопировать автоматически — код выделен, скопируй вручную.', 'error');
     }
+  });
+
+  /* --------------------------------------------- buy KisCoins button */
+  const BUY_LINK_MIGRATION = '006_kischat_buy_link.sql';
+  let coinBuyUrl = '';
+
+  function applyCoinBuyLink(url) {
+    coinBuyUrl = String(url || '').trim();
+    const row = $('coinBuyRow');
+    const link = $('coinBuyLink');
+    if (link) {
+      if (coinBuyUrl) link.setAttribute('href', coinBuyUrl);
+      else link.removeAttribute('href');
+    }
+    if (row) row.classList.toggle('hidden', !coinBuyUrl);
+  }
+
+  async function loadCoinBuyLink(opts) {
+    const o = opts || {};
+    if (typeof db === 'undefined' || !db) return;
+    const status = $('coinBuyUrlStatus');
+    try {
+      const r = await db.rpc('get_kischat_coin_buy_link');
+      if (r.error) throw r.error;
+      const data = r.data || {};
+      const url = typeof data.url === 'string' ? data.url : '';
+      applyCoinBuyLink(url);
+      const input = $('coinBuyUrlInput');
+      if (input && (o.syncInput || document.activeElement !== input)) input.value = url;
+      if (status && status.classList.contains('error')) setStatus(status, '', '');
+    } catch (e) {
+      applyCoinBuyLink('');
+      if (o.report && status) setStatus(status, rpcErrorMessage(e, BUY_LINK_MIGRATION), 'error');
+    }
+  }
+
+  async function saveCoinBuyLink(raw) {
+    const input = $('coinBuyUrlInput');
+    const status = $('coinBuyUrlStatus');
+    const buttons = [$('saveCoinBuyUrl'), $('clearCoinBuyUrl')].filter(Boolean);
+    const value = String(raw == null ? (input ? input.value : '') : raw).trim();
+    if (value) {
+      if (value.length > 2048) { setStatus(status, 'Ссылка слишком длинная — максимум 2048 символов.', 'error'); return; }
+      if (!/^https?:\/\/\S+$/i.test(value)) {
+        setStatus(status, 'Ссылка должна начинаться с http:// или https:// и не содержать пробелов.', 'error');
+        if (input) input.focus();
+        return;
+      }
+    }
+    buttons.forEach((b) => { b.disabled = true; });
+    setStatus(status, 'Сохраняем ссылку…', '');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      const r = await db.rpc('set_kischat_coin_buy_link', { p_url: value });
+      if (r.error) throw r.error;
+      const data = r.data || {};
+      const url = typeof data.url === 'string' ? data.url : value;
+      applyCoinBuyLink(url);
+      if (input) input.value = url;
+      setStatus(status, url ? 'Ссылка сохранена. Кнопка «Купить KisCoins» показана пользователям.' : 'Ссылка убрана. Кнопка «Купить KisCoins» скрыта.', 'ok');
+    } catch (e) {
+      setStatus(status, rpcErrorMessage(e, BUY_LINK_MIGRATION), 'error');
+    } finally {
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+  }
+
+  on($('saveCoinBuyUrl'), 'click', () => saveCoinBuyLink());
+  on($('clearCoinBuyUrl'), 'click', () => saveCoinBuyLink(''));
+  on($('coinBuyUrlInput'), 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveCoinBuyLink(); } });
+  on($('coinBuyUrlInput'), 'input', () => {
+    const status = $('coinBuyUrlStatus');
+    if (status && status.classList.contains('error')) setStatus(status, '', '');
   });
 
   /* --------------------------------------------- composer auto-grow */
@@ -828,6 +901,18 @@
     if (isOpen('plusUpsellOverlay')) { $('upsellClose').click(); return; }
     if (isOpen('publicProfileOverlay')) { $('closePublicProfile').click(); return; }
   });
+
+  /* Load the public buy link whenever the app starts; the settings open hook refreshes it too. */
+  if (typeof start === 'function') {
+    const baseStart = start;
+    start = async function () {
+      const result = await baseStart.apply(this, arguments);
+      try { await loadCoinBuyLink({ syncInput: true }); } catch (e) { console.warn('buy link', e); }
+      return result;
+    };
+  } else {
+    loadCoinBuyLink();
+  }
 
   /* A tiny welcome hint once per browser for the owner-only transparency. */
   console.info('%cKisChat Beta 9.0 — Aurora Glass UI', 'color:#a78bfa;font-weight:700');

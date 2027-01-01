@@ -61,6 +61,8 @@
 <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".8" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4l13 8-13 8z"/></symbol>
 <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 20c1.4-3.4 4.3-5 8-5s6.6 1.6 8 5"/><path d="M19 8v6"/><path d="M16 11h6"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.4 11.2a2 2 0 002 1.6h7.8a2 2 0 002-1.5L21 7H6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 007.1 0l2.8-2.8a5 5 0 00-7.1-7.1l-1.4 1.4"/><path d="M14 11a5 5 0 00-7.1 0l-2.8 2.8a5 5 0 007.1 7.1l1.4-1.4"/></symbol>
 </svg>
 
 <!-- ===================== AUTH ===================== -->
@@ -242,6 +244,10 @@
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-coin"/></svg></span>KisCoins</h3>
           <p class="settings-lead">Внутренняя валюта KisChat: платные сообщения, рамки, теги и подарки.</p>
           <div class="coin-hero"><span class="coin-hero-ico">🪙</span><div><span class="coin-hero-label">Баланс</span><div class="coin-balance"><span id="coinBalance">0</span> <small>KisCoins</small></div></div></div>
+          <div class="coin-buy-row hidden" id="coinBuyRow">
+            <a id="coinBuyLink" class="coin-buy-btn" href="#" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-cart"/></svg><span>Купить KisCoins</span></a>
+            <div class="settings-note">Оплата и зачисление KisCoins проходят на сайте магазина.</div>
+          </div>
           <div class="settings-note">Монеты тратятся на сообщения пользователям с платным входящим и на рамки аватара. Оплата сообщений сгорает и не переводится получателю.</div>
           <div class="field promo-key-field">
             <label for="coinKeyInput">Промокод на KisCoins</label>
@@ -318,7 +324,7 @@
 
         <section class="settings-section" id="ownerSection">
           <h3><span class="sec-ico"><svg class="ic"><use href="#i-crown"/></svg></span>Панель владельца</h3>
-          <p class="settings-lead">Ключи Plus, выдача KisCoins и верификация. Раздел виден только владельцу.</p>
+          <p class="settings-lead">Ключи Plus, выдача KisCoins, промокоды, ссылка покупки и верификация. Раздел виден только владельцу.</p>
           <div id="ownerTools" class="owner-box hidden">
             <div class="owner-block">
               <b class="field-title"><svg class="ic"><use href="#i-key"/></svg> Выпуск ключей Plus</b>
@@ -344,6 +350,13 @@
               <div id="createdCoinKeys" class="key-output key-output-list hidden"></div>
               <div id="coinKeyAdminStatus" class="settings-status" role="status"></div>
               <div id="coinKeyList" class="coin-key-list"></div>
+            </div>
+            <div class="admin-coin-tools coin-buy-tools">
+              <b class="field-title"><svg class="ic"><use href="#i-cart"/></svg> Кнопка «Купить KisCoins»</b>
+              <div class="plus-key-row"><div class="input-wrap"><svg class="ic input-ico"><use href="#i-link"/></svg><input id="coinBuyUrlInput" maxlength="2048" placeholder="https://example.com/buy" autocomplete="off" spellcheck="false"></div><button type="button" id="saveCoinBuyUrl">Сохранить</button></div>
+              <div class="row-actions"><button type="button" id="clearCoinBuyUrl" class="subtle-btn">Убрать кнопку</button></div>
+              <div class="settings-note">Ссылка откроется у всех пользователей по кнопке «Купить KisCoins» в разделе KisCoins. Если поле пустое, кнопка скрыта.</div>
+              <div id="coinBuyUrlStatus" class="settings-status" role="status"></div>
             </div>
           </div>
         </section>

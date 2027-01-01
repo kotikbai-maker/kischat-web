@@ -1128,3 +1128,15 @@ button.subtle-btn:hover:not(:disabled),.secondary:hover:not(:disabled){
 .gift-price-admin{width:100%}
 .gift-price-admin input{width:auto;flex:1 1 60px;min-width:0}
 .gift-price-admin button{width:auto!important;flex:none;white-space:nowrap}
+
+/* ---------- buy KisCoins button ---------- */
+.coin-buy-row{display:grid;gap:6px}
+.coin-buy-row.hidden{display:none!important}
+.coin-buy-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px 18px;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#f97316 48%,#ec4899);color:#fff;font-weight:800;font-size:15px;letter-spacing:.1px;text-decoration:none;box-shadow:0 12px 28px rgba(245,158,11,.32),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .16s,box-shadow .16s,filter .16s}
+.coin-buy-btn:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 16px 34px rgba(245,158,11,.42),inset 0 1px 0 rgba(255,255,255,.32)}
+.coin-buy-btn:active{transform:translateY(0)}
+.coin-buy-btn:focus-visible{outline:2px solid #fde68a;outline-offset:2px}
+.coin-buy-btn .ic{width:18px;height:18px}
+.coin-buy-row .settings-note{margin:0}
+.coin-buy-tools .plus-key-row{margin-top:0}
+.coin-buy-tools .plus-key-row input{letter-spacing:0}
