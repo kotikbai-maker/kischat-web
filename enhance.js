@@ -75,6 +75,7 @@
     const title = (h ? h.textContent : '').toLowerCase();
     if (sec.id === 'ownerSection') return 'owner';
     if (sec.id === 'limitedMarketSection') return 'market';
+    if (sec.id === 'selfGiftsSection') return 'profile';
     if (sec.id === 'customTagSection') return 'profile';
     if (title.includes('маркетплейс')) return 'market';
     if (title.includes('мои подарки')) return 'profile';
@@ -741,6 +742,76 @@
     return null;
   }
 
+  /* ------------------------------------------------------ self-purchased gifts */
+  const SELF_GIFTS_MIGRATION = '008_kischat_self_gifts.sql';
+  const giftSelfRequests = new Map();
+
+  function selfGiftRequestId(giftId) {
+    const key = String(giftId || '');
+    if (!giftSelfRequests.has(key)) {
+      const token = (window.crypto && typeof window.crypto.randomUUID === 'function')
+        ? window.crypto.randomUUID()
+        : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
+      giftSelfRequests.set(key, 'gs-' + token);
+    }
+    return giftSelfRequests.get(key);
+  }
+
+  function renderGiftHistoryItem(g, i) {
+    const item = document.createElement('div');
+    item.className = 'gift-history-item';
+    const label = g.gift_title || g.title || 'Подарок';
+    item.append(giftViewer(giftModelSrc(g, i), 'gift-history-model', '3D-подарок — ' + label, g.gift_emoji || g.emoji || '🎁', { speed: '18deg' }));
+    const meta = document.createElement('div');
+    meta.className = 'gift-history-meta';
+    const title = document.createElement('b'); title.textContent = label;
+    const from = document.createElement('small');
+    from.textContent = g.self_purchase ? 'Куплено себе' : ('От ' + (g.sender_display_name || g.sender_username || 'пользователя'));
+    const price = document.createElement('small'); price.textContent = Number(g.price || 0).toLocaleString('ru-RU') + ' KisCoins';
+    const when = document.createElement('small'); when.textContent = new Date(g.created_at).toLocaleString('ru-RU');
+    meta.append(title, from, price, when);
+    item.append(meta);
+    return item;
+  }
+
+  function renderSelfGiftHosts(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const settingsHost = $('selfGiftsHistory');
+    if (settingsHost) {
+      settingsHost.replaceChildren();
+      if (!list.length) settingsHost.textContent = 'Ты пока не покупал подарки себе.';
+      else list.forEach((g, i) => settingsHost.append(renderGiftHistoryItem(g, i)));
+    }
+    const overlayHost = $('giftSelfList');
+    const overlayBlock = $('giftSelfBlock');
+    if (overlayHost) {
+      overlayHost.replaceChildren();
+      if (!list.length) {
+        if (overlayBlock) overlayBlock.classList.add('hidden');
+      } else {
+        list.forEach((g, i) => overlayHost.append(renderGiftHistoryItem(g, i)));
+        if (overlayBlock) overlayBlock.classList.remove('hidden');
+      }
+    }
+  }
+
+  window.beta75LoadSelfGifts = async function () {
+    const status = $('selfGiftsStatus');
+    try {
+      if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+      const r = await db.rpc('get_kischat_self_gifts');
+      if (r.error) throw r.error;
+      const rows = Array.isArray(r.data) ? r.data : [];
+      renderSelfGiftHosts(rows);
+      if (status) setStatus(status, '', '');
+      return rows;
+    } catch (e) {
+      renderSelfGiftHosts([]);
+      if (status) setStatus(status, rpcErrorMessage(e, SELF_GIFTS_MIGRATION), 'error');
+      return [];
+    }
+  };
+
   // Replace the emoji catalog with interactive 3D models. The server catalog still
   // supplies gift ids and prices; when it is unavailable a local 3D showcase renders.
   window.beta74LoadGiftCatalog = async function () {
@@ -809,7 +880,33 @@
           if (status) status.textContent = e.message || 'Не удалось отправить подарок.';
         } finally { send.disabled = false; }
       };
-      card.append(title, price, send);
+      const selfBtn = document.createElement('button');
+      selfBtn.type = 'button';
+      selfBtn.className = 'gift-self-btn';
+      selfBtn.textContent = 'Купить себе';
+      selfBtn.dataset.giftSelf = String(g.gift_id || '');
+      selfBtn.onclick = async () => {
+        if (selfBtn.disabled) return;
+        selfBtn.disabled = true;
+        const reqId = selfGiftRequestId(g.gift_id);
+        if (status) setStatus(status, 'Покупаем «' + titleText + '» себе…', '');
+        try {
+          if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+          const bought = await db.rpc('buy_kischat_gift_self', { p_gift_id: g.gift_id, p_request_id: reqId });
+          if (bought.error) throw bought.error;
+          giftSelfRequests.delete(String(g.gift_id || ''));
+          if (typeof showSystemNotice === 'function') showSystemNotice('Подарок «' + titleText + '» куплен себе! ' + (g.emoji || '🎁'));
+          if (typeof launchConfetti === 'function') launchConfetti();
+          if (typeof refreshEconomyUI === 'function') { try { await refreshEconomyUI(); } catch (e) {} }
+          if (status) setStatus(status, 'Подарок «' + titleText + '» куплен себе — он в твоём профиле.', 'ok');
+          window.beta75LoadSelfGifts();
+        } catch (e) {
+          if (status) setStatus(status, rpcErrorMessage(e, SELF_GIFTS_MIGRATION), 'error');
+        } finally {
+          selfBtn.disabled = false;
+        }
+      };
+      card.append(title, price, send, selfBtn);
       if (g.can_manage) {
         const admin = document.createElement('div');
         admin.className = 'gift-price-admin';
@@ -834,6 +931,7 @@
       }
       host.append(card);
     });
+    if (typeof window.beta75LoadSelfGifts === 'function') window.beta75LoadSelfGifts();
   };
 
   // Gift notices inside the chat get a 3D model for every gift, not only the bear.
@@ -851,35 +949,29 @@
   };
 
   // Gift history in public profiles: always render the 3D model.
+  // Self-purchased catalog gifts (bought with «Купить себе») are merged in.
   window.beta75LoadProfileGiftHistory = async function (userId) {
     const host = $('publicProfileGiftHistory');
     if (!host) return;
     host.textContent = 'Загружаем подарки…';
     try {
-      const r = await db.rpc('get_kischat_gift_history', { p_user_id: userId });
+      const [r, selfRes] = await Promise.all([
+        db.rpc('get_kischat_gift_history', { p_user_id: userId }),
+        db.rpc('get_kischat_self_gifts', { p_user_id: userId }).catch(() => ({ data: [] }))
+      ]);
       if (r.error) throw r.error;
       host.replaceChildren();
-      const rows = r.data || [];
+      const rows = Array.isArray(r.data) ? r.data.slice() : [];
+      if (selfRes && !selfRes.error && Array.isArray(selfRes.data)) rows.push(...selfRes.data);
+      rows.sort((a, b) => new Date((b && b.created_at) || 0) - new Date((a && a.created_at) || 0));
       if (!rows.length) { host.textContent = 'Подарков пока нет.'; return; }
-      rows.forEach((g, i) => {
-        const item = document.createElement('div');
-        item.className = 'gift-history-item';
-        const label = g.gift_title || g.title || 'Подарок';
-        item.append(giftViewer(giftModelSrc(g, i), 'gift-history-model', '3D-подарок — ' + label, g.gift_emoji || g.emoji || '🎁', { speed: '18deg' }));
-        const meta = document.createElement('div');
-        meta.className = 'gift-history-meta';
-        const title = document.createElement('b'); title.textContent = label;
-        const from = document.createElement('small'); from.textContent = 'От ' + (g.sender_display_name || g.sender_username || 'пользователя');
-        const price = document.createElement('small'); price.textContent = Number(g.price || 0).toLocaleString('ru-RU') + ' KisCoins';
-        const when = document.createElement('small'); when.textContent = new Date(g.created_at).toLocaleString('ru-RU');
-        meta.append(title, from, price, when);
-        item.append(meta);
-        host.append(item);
-      });
+      rows.forEach((g, i) => host.append(renderGiftHistoryItem(g, i)));
     } catch (e) {
       host.textContent = 'Не удалось загрузить подарки: ' + (e.message || e);
     }
   };
+
+  on($('openSettings'), 'click', () => { if (typeof window.beta75LoadSelfGifts === 'function') window.beta75LoadSelfGifts(); });
 
   /* --------------------------------------------------- model-viewer fallback */
   document.addEventListener('error', (e) => {
