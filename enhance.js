@@ -55,6 +55,74 @@
   });
   syncSearchBlock();
 
+  /* search: users found by any owned collectible username, merged into normal search */
+  if (typeof searchUsers === 'function') {
+    const kisRenderPeopleWithAlias = renderPeople;
+    renderPeople = function (rows) {
+      kisRenderPeopleWithAlias(rows);
+      const host = $('people');
+      if (!host || !Array.isArray(rows)) return;
+      const lines = host.querySelectorAll('.user-list-row');
+      rows.forEach((p, i) => {
+        const line = lines[i];
+        if (!line || !p) return;
+        const nicks = Array.isArray(p.kis_matched_usernames) ? p.kis_matched_usernames.filter(Boolean) : [];
+        if (!nicks.length) return;
+        const small = document.createElement('small');
+        small.className = 'user-alias-line';
+        small.textContent = (nicks.length > 1 ? 'Коллекционные ники: ' : 'Коллекционный ник: ')
+          + nicks.map((u) => '@' + String(u).replace(/^@+/, '')).join(', ');
+        const person = line.querySelector('.person');
+        const spans = person ? person.querySelectorAll(':scope > span') : [];
+        const wrap = spans.length ? spans[spans.length - 1] : person;
+        if (wrap) wrap.append(small);
+      });
+    };
+    searchUsers = async function (q, token) {
+      try {
+        if (typeof db === 'undefined' || !db) throw new Error('Нет подключения к серверу.');
+        const call = (name) => Promise.resolve()
+          .then(() => db.rpc(name, { p_query: q }))
+          .catch((e) => ({ error: e || new Error('Ошибка поиска.') }));
+        const [baseRes, nickRes] = await Promise.all([
+          call('search_kischat_users'),
+          call('search_kischat_collectible_users')
+        ]);
+        if (token !== searchToken) return;
+        const baseRows = (baseRes && !baseRes.error) ? (Array.isArray(baseRes.data) ? baseRes.data : []) : null;
+        const nickRows = (nickRes && !nickRes.error && Array.isArray(nickRes.data)) ? nickRes.data : [];
+        if (baseRows === null && !nickRows.length) {
+          throw (baseRes && baseRes.error) || (nickRes && nickRes.error) || new Error('Ошибка поиска.');
+        }
+        const merged = [];
+        const byId = new Map();
+        const add = (row) => {
+          if (!row || !row.id) return null;
+          const key = String(row.id);
+          if (byId.has(key)) return byId.get(key);
+          const copy = Object.assign({}, row);
+          merged.push(copy);
+          byId.set(key, copy);
+          return copy;
+        };
+        (baseRows || []).forEach(add);
+        nickRows.forEach((row) => {
+          if (!row || !row.id) return;
+          const target = add(row);
+          const nicks = Array.isArray(row.matched_usernames) ? row.matched_usernames.filter(Boolean) : [];
+          if (target && nicks.length) target.kis_matched_usernames = nicks.slice();
+        });
+        peopleCache = await loadBadges(merged);
+        if (token === searchToken) renderPeople(peopleCache);
+      } catch (e) {
+        if (token === searchToken) {
+          const host = $('people');
+          if (host) host.textContent = 'Ошибка поиска: ' + (e && e.message ? e.message : e);
+        }
+      }
+    };
+  }
+
   document.addEventListener('keydown', (e) => {
     const app = $('appView');
     if (!app || app.classList.contains('hidden')) return;
@@ -1384,22 +1452,237 @@
     return active;
   };
 
+  /* ------------------------------------------------ collectible username info + profile chips */
+  let kisUnInfoCurrent = null;
+  let kisPublicUsernameData = null;
+
+  function kisOwnBuyerFallback() {
+    const prof = (typeof myProfile !== 'undefined' && myProfile) ? myProfile : {};
+    const uid = kischatCurrentUserId();
+    const uname = String(prof.username || '').replace(/^@+/, '');
+    return {
+      id: uid,
+      username: uname,
+      display_name: String(prof.display_name || '').trim() || (uname ? '@' + uname : 'Пользователь')
+    };
+  }
+
+  function kisUnPriceLabel(value) {
+    if (value === null || value === undefined || value === '') return 'Не указано';
+    const n = Number(value);
+    if (!isFinite(n)) return 'Не указано';
+    return n <= 0 ? 'Бесплатно' : kischatCoins(n);
+  }
+
+  function kisUnBuyer(item, fallback) {
+    const src = (item && typeof item === 'object') ? item : {};
+    const b = (src.buyer && typeof src.buyer === 'object') ? src.buyer : {};
+    const fb = (fallback && typeof fallback === 'object') ? fallback : {};
+    const username = String(b.username || src.buyer_username || fb.username || '').replace(/^@+/, '').trim();
+    const display = String(b.display_name || src.buyer_display_name || fb.display_name || '').trim();
+    const id = String(b.id || src.buyer_id || fb.id || '');
+    const name = display || (username ? '@' + username : 'Не указано');
+    const text = (username && name !== username && name !== '@' + username)
+      ? name + ' (@' + username + ')'
+      : (username ? '@' + username : name);
+    return { id, username, display_name: name, text };
+  }
+
+  function kisOwnedUsernameList() {
+    const data = (kisUnData && typeof kisUnData === 'object' && !Array.isArray(kisUnData)) ? kisUnData : {};
+    const list = Array.isArray(data.collection) ? data.collection.filter((x) => x && x.username) : [];
+    const eq = kisUnEquipped();
+    if (eq && eq.username && !list.some((x) => x && x.username === eq.username)) list.unshift(eq);
+    return list;
+  }
+
+  function kisCloseUsernameInfo() {
+    const overlay = $('usernameInfoOverlay');
+    if (overlay) overlay.classList.add('hidden');
+    kisUnInfoCurrent = null;
+  }
+
+  function kisOpenUsernameInfo(item, fallbackBuyer) {
+    if (!item || !item.username) return;
+    const overlay = $('usernameInfoOverlay');
+    if (!overlay) return;
+    const username = String(item.username).replace(/^@+/, '');
+    const rarity = String(item.rarity || 'common').toLowerCase();
+    const title = $('usernameInfoTitle');
+    if (title) title.textContent = '@' + username;
+    const subtitle = $('usernameInfoSubtitle');
+    if (subtitle) subtitle.textContent = 'Коллекционный ник · ' + kisUnRarityLabel(rarity);
+    const body = $('usernameInfoBody');
+    if (!body) return;
+    body.replaceChildren();
+    const card = document.createElement('div');
+    card.className = 'un-info-card ' + kisUnRarityClass(rarity);
+    const hero = document.createElement('div');
+    hero.className = 'un-info-hero';
+    const nick = document.createElement('b');
+    nick.className = 'un-info-nick';
+    nick.textContent = '@' + username;
+    const badge = document.createElement('span');
+    badge.className = 'un-rarity';
+    badge.textContent = kisUnRarityLabel(rarity);
+    const equipped = !!item.equipped;
+    const state = document.createElement('span');
+    state.className = 'un-info-state' + (equipped ? ' is-equipped' : '');
+    state.textContent = equipped ? 'Надет на профиль' : 'В коллекции';
+    hero.append(nick, badge, state);
+    card.append(hero);
+
+    const rows = document.createElement('div');
+    rows.className = 'gift-info-rows un-info-rows';
+    const addRow = (label, value) => {
+      const row = document.createElement('div');
+      row.className = 'gift-info-row un-info-row';
+      row.dataset.unInfoRow = label;
+      const l = document.createElement('span');
+      l.textContent = label;
+      const v = document.createElement('b');
+      v.textContent = value;
+      row.append(l, v);
+      rows.append(row);
+    };
+    const caption = String(item.caption || '').trim();
+    const buyer = kisUnBuyer(item, fallbackBuyer);
+    addRow('Описание', caption || 'Без описания');
+    addRow('Куплен за', kisUnPriceLabel(item.acquired_price));
+    addRow('Кем куплен', buyer.text);
+    const rawDate = item.acquired_at ? new Date(item.acquired_at) : null;
+    const dateText = rawDate && !isNaN(rawDate.getTime()) ? rawDate.toLocaleDateString('ru-RU') : 'Не указано';
+    addRow('Дата покупки', dateText);
+    addRow('Статус', equipped ? 'Надет на профиль' : 'В коллекции');
+    card.append(rows);
+    body.append(card);
+    overlay.classList.remove('hidden');
+    kisUnInfoCurrent = username;
+  }
+
+  function kisBuildUsernameChips(items, fallbackBuyer, opts) {
+    const list = (Array.isArray(items) ? items : []).filter((x) => x && x.username);
+    if (!list.length) return null;
+    const wrap = document.createElement('div');
+    wrap.className = 'un-mini-list' + (opts && opts.className ? ' ' + opts.className : '');
+    list.forEach((item) => {
+      const username = String(item.username).replace(/^@+/, '');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'un-mini-chip ' + kisUnRarityClass(item.rarity) + (item.equipped ? ' is-equipped' : '');
+      btn.dataset.unInfo = username;
+      btn.title = 'Информация о нике @' + username;
+      const nick = document.createElement('span');
+      nick.className = 'un-mini-nick';
+      nick.textContent = '@' + username;
+      btn.append(nick);
+      if (item.equipped) {
+        const mark = document.createElement('span');
+        mark.className = 'un-mini-mark';
+        mark.textContent = 'основной';
+        btn.append(mark);
+      }
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        kisOpenUsernameInfo(item, fallbackBuyer);
+      });
+      wrap.append(btn);
+    });
+    return wrap;
+  }
+
+  function kisRenderPublicUsernameCollection(items, fallbackBuyer) {
+    const host = $('publicProfileUsernameCollection');
+    if (!host) return;
+    host.replaceChildren();
+    const list = (Array.isArray(items) ? items : []).filter((x) => x && x.username);
+    if (!list.length) { host.classList.add('hidden'); return; }
+    const label = document.createElement('span');
+    label.className = 'un-mini-label';
+    label.textContent = 'Коллекционные ники';
+    host.append(label);
+    const chips = kisBuildUsernameChips(list, fallbackBuyer, { className: 'un-mini-list-inline' });
+    if (chips) host.append(chips);
+    host.classList.remove('hidden');
+  }
+
+  function kisRenderShowcaseUsernameCollection() {
+    const host = $('psUsernameCollection');
+    if (!host) return;
+    host.replaceChildren();
+    const list = kisOwnedUsernameList();
+    if (!list.length) { host.classList.add('hidden'); return; }
+    const chips = kisBuildUsernameChips(list, kisOwnBuyerFallback(), { className: 'un-mini-list-inline' });
+    if (chips) host.append(chips);
+    host.classList.remove('hidden');
+  }
+
+  function kisResetPublicUsernameUI() {
+    kisPublicUsernameData = null;
+    const host = $('publicProfileUsernameCollection');
+    if (host) { host.replaceChildren(); host.classList.add('hidden'); }
+    const node = $('publicProfileUsername');
+    if (node) {
+      node.classList.remove('is-collectible-link');
+      node.removeAttribute('title');
+      node.removeAttribute('tabindex');
+      node.removeAttribute('role');
+    }
+    const cap = $('publicProfileUsernameCaption');
+    if (cap) { cap.textContent = ''; cap.classList.add('hidden'); }
+  }
+
+  function kisOpenPublicEquippedUsername() {
+    const st = kisPublicUsernameData;
+    if (!st || !st.eq || !st.eq.username) return;
+    kisOpenUsernameInfo(st.eq, st.buyerFallback);
+  }
+
   /* ------------------------------------------------ username caption on public profiles */
   async function kisLoadPublicUsername(userId) {
     if (!userId) return;
+    if (kisPublicStatusUserId !== userId) return;
     const res = await kisRpcSafe('get_kischat_user_usernames', { p_user_id: userId });
     if (kisPublicStatusUserId !== userId) return;
-    if (res.error || !res.data || Array.isArray(res.data) || typeof res.data !== 'object') return;
+    if (res.error || !res.data || Array.isArray(res.data) || typeof res.data !== 'object') {
+      kisRenderPublicUsernameCollection([], null);
+      return;
+    }
     const data = res.data;
-    const eq = data.equipped || (Array.isArray(data.collection) ? data.collection.find((x) => x && x.equipped) : null);
+    const collection = Array.isArray(data.collection) ? data.collection.filter((x) => x && x.username) : [];
+    const eq = data.equipped || collection.find((x) => x && x.equipped) || null;
     const uname = (eq && eq.username) ? String(eq.username) : String(data.current_username || '');
     const overlay = $('publicProfileOverlay');
     if (!overlay) return;
     const usernameNode = $('publicProfileUsername');
     const captionNode = $('publicProfileUsernameCaption');
+    const fallback = {
+      id: String(userId),
+      username: String(data.current_username || (eq && eq.username) || '').replace(/^@+/, ''),
+      display_name: (() => {
+        const dn = String($('publicProfileDisplayName')?.textContent || '').trim();
+        if (dn && dn !== '—') return dn;
+        const nm = String($('publicProfileName')?.textContent || '').trim();
+        return (nm && nm !== 'Загружаем профиль…' && nm !== 'Не удалось открыть профиль') ? nm : '';
+      })()
+    };
+    const buyerFallback = (data.buyer && typeof data.buyer === 'object') ? data.buyer : fallback;
+    kisPublicUsernameData = { userId: String(userId), data, eq, buyerFallback };
     if (usernameNode && uname) {
       usernameNode.textContent = '@' + uname;
       usernameNode.dataset.rarity = (eq && eq.rarity) ? String(eq.rarity) : '';
+      const clickable = !!(eq && eq.username);
+      usernameNode.classList.toggle('is-collectible-link', clickable);
+      if (clickable) {
+        usernameNode.title = 'Информация о нике @' + eq.username;
+        usernameNode.tabIndex = 0;
+        usernameNode.setAttribute('role', 'button');
+      } else {
+        usernameNode.removeAttribute('title');
+        usernameNode.removeAttribute('tabindex');
+        usernameNode.removeAttribute('role');
+      }
     }
     const caption = (eq && eq.caption) ? String(eq.caption).trim() : '';
     if (captionNode) {
@@ -1407,6 +1690,7 @@
       captionNode.classList.toggle('hidden', !caption);
       captionNode.dataset.rarity = (eq && eq.rarity) ? String(eq.rarity) : '';
     }
+    kisRenderPublicUsernameCollection(collection, buyerFallback);
   }
 
   if (typeof window.openPublicProfile === 'function') {
@@ -1414,6 +1698,7 @@
     window.openPublicProfile = async function (userId) {
       kisPublicStatusUserId = userId || null;
       kisPublicStatusValue = null;
+      try { kisResetPublicUsernameUI(); } catch (e) {}
       const out = await kisBaseOpenPublicProfile.apply(this, arguments);
       if (userId) {
         try { kisApplyPublicGiftStatus(userId, null); } catch (e) {}
@@ -1427,6 +1712,19 @@
       return out;
     };
   }
+
+  if ($('publicProfileUsername')) {
+    $('publicProfileUsername').addEventListener('click', kisOpenPublicEquippedUsername);
+    $('publicProfileUsername').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      kisOpenPublicEquippedUsername();
+    });
+  }
+  if ($('usernameInfoClose')) $('usernameInfoClose').addEventListener('click', kisCloseUsernameInfo);
+  if ($('usernameInfoOverlay')) $('usernameInfoOverlay').addEventListener('click', (e) => {
+    if (e.target === $('usernameInfoOverlay')) kisCloseUsernameInfo();
+  });
 
   /* ------------------------------------------------ profile preview in settings */
   let kisUnMarket = [];
@@ -1486,6 +1784,7 @@
     const caption = (eq && eq.caption) ? String(eq.caption).trim() : '';
     const capNode = $('psCaption');
     if (capNode) { capNode.textContent = caption; capNode.classList.toggle('hidden', !caption); }
+    try { kisRenderShowcaseUsernameCollection(); } catch (e) {}
     const descNode = $('psDescription');
     if (descNode) descNode.textContent = String((prof && prof.profile_status) || '').trim() || 'Описание профиля пока не заполнено.';
     const clearBtn = $('psClearGiftStatus');
@@ -1544,6 +1843,13 @@
       cap.className = 'username-caption uv-caption';
       cap.textContent = caption;
       copy.append(cap);
+    }
+    const ownChips = kisBuildUsernameChips(kisOwnedUsernameList(), kisOwnBuyerFallback(), { className: 'un-mini-list-inline' });
+    if (ownChips) {
+      const strip = document.createElement('div');
+      strip.className = 'username-collection-strip';
+      strip.append(ownChips);
+      copy.append(strip);
     }
     const desc = document.createElement('p');
     desc.className = 'uv-desc';
@@ -2345,7 +2651,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    const order = ['usernamePreviewOverlay', 'giftInfoOverlay', 'qrApproveOverlay', 'qrLoginOverlay'];
+    const order = ['usernameInfoOverlay', 'usernamePreviewOverlay', 'giftInfoOverlay', 'qrApproveOverlay', 'qrLoginOverlay'];
     let hit = null;
     for (let i = 0; i < order.length; i += 1) {
       const node = $(order[i]);
@@ -2363,6 +2669,8 @@
       kisQrApproveCode = null;
     } else if (hit.id === 'giftInfoOverlay') {
       closeKisGiftInfo();
+    } else if (hit.id === 'usernameInfoOverlay') {
+      kisCloseUsernameInfo();
     } else {
       hit.classList.add('hidden');
     }

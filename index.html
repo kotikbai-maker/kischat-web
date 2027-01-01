@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=kischat-beta14-v1">
+<link rel="stylesheet" href="styles.css?v=kischat-beta15-v1">
 <script type="module" src="vendor/model-viewer.min.js"></script>
 </head>
 <body>
@@ -209,6 +209,7 @@
               <div class="ps-copy">
                 <div class="ps-name-row"><b id="psName">Пользователь</b><span id="psEmoji" class="chat-emoji-status"></span><span id="psGift" class="gift-status-badge hidden"></span></div>
                 <div class="ps-username-line"><span id="psUsername">@username</span><span id="psCaption" class="username-caption"></span></div>
+                <div id="psUsernameCollection" class="username-collection-strip hidden"></div>
                 <div id="psDescription" class="ps-desc"></div>
               </div>
             </div>
@@ -488,6 +489,7 @@
         <div class="public-profile-name"><b id="publicProfileName">Пользователь</b><span id="publicProfileEmoji" class="chat-emoji-status"></span><span id="publicProfileGiftStatus" class="gift-status-badge hidden"></span><span id="publicProfilePlus" class="plus-mark"></span></div>
         <div id="publicProfileUsername" class="muted">@username</div>
         <div id="publicProfileUsernameCaption" class="username-caption"></div>
+        <div id="publicProfileUsernameCollection" class="username-collection-strip hidden"></div>
         <div id="publicProfileTag" class="custom-tag-pill hidden"></div>
       </div>
     </div>
@@ -596,6 +598,13 @@
   <div class="settings-modal compact-modal gift-info-modal">
     <div class="settings-head"><div class="settings-head-copy"><h2 id="giftInfoTitle">Подарок</h2><p class="settings-subtitle" id="giftInfoSubtitle">Информация о подарке</p></div><button type="button" id="giftInfoClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg><span>Закрыть</span></button></div>
     <div class="compact-body"><div id="giftInfoBody"></div></div>
+  </div>
+</div>
+
+<div id="usernameInfoOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="usernameInfoTitle">
+  <div class="settings-modal compact-modal username-info-modal">
+    <div class="settings-head"><div class="settings-head-copy"><h2 id="usernameInfoTitle">@username</h2><p class="settings-subtitle" id="usernameInfoSubtitle">Информация о коллекционном нике</p></div><button type="button" id="usernameInfoClose" class="settings-close"><svg class="ic"><use href="#i-close"/></svg><span>Закрыть</span></button></div>
+    <div class="compact-body"><div id="usernameInfoBody"></div></div>
   </div>
 </div>
 
@@ -1752,6 +1761,6 @@ start=async function(){
  }
 })();
 </script>
-<script src="enhance.js?v=kischat-beta14-v1"></script>
+<script src="enhance.js?v=kischat-beta15-v1"></script>
 </body>
 </html>

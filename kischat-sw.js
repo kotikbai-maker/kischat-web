@@ -1,5 +1,5 @@
 ﻿/* KisChat Beta 9.0 service worker: app-shell cache + push notification click routing. */
-const VERSION = 'kischat-beta14-v1';
+const VERSION = 'kischat-beta15-v1';
 const APP_SHELL = [
   './',
   './index.html',
