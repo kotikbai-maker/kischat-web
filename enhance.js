@@ -738,11 +738,12 @@
 
   /* ------------------------------------------------------ 3D gift models */
   const GIFT_BASE = './gifts/';
-  const GIFT_MODELS = ['teddy', 'rose', 'bouquet', 'heart', 'star', 'diamond', 'crown', 'cake', 'giftbox', 'ring', 'champagne', 'santa'];
+  const GIFT_MODELS = ['teddy', 'rose', 'bouquet', 'heart', 'star', 'diamond', 'crown', 'cake', 'giftbox', 'ring', 'champagne', 'santa', 'green_cat'];
   const GIFT_FILES = new Set(GIFT_MODELS.map((n) => n + '.glb'));
   // Checked in order: first keyword match wins (gift id, title or emoji from the server).
   const GIFT_MATCHERS = [
     ['santa', /(santa|санта|дед мороз|дедушк|🎅)/i],
+    ['green_cat', /(green[ _-]?cat|greencat|grinch|гринч|грин[ _-]?кэт|зел[её]н\w* к[оа]т|🐱|🐈)/i],
     ['teddy', /(bear|teddy|мишк|медвед|🧸)/i],
     ['bouquet', /(bouquet|букет|💐)/i],
     ['rose', /(rose|роз[аыуе]|🌹|🌷)/i],
@@ -767,7 +768,8 @@
     { name: 'giftbox', title: 'Подарок', emoji: '🎁' },
     { name: 'ring', title: 'Кольцо', emoji: '💍' },
     { name: 'champagne', title: 'Шампанское', emoji: '🍾' },
-    { name: 'santa', title: 'Santa — Дед Мороз', emoji: '🎅' }
+    { name: 'santa', title: 'Santa — Дед Мороз', emoji: '🎅' },
+    { name: 'green_cat', title: 'Грин Кэт', emoji: '🐱' }
   ];
 
   function giftModelSrc(g, index) {
@@ -795,6 +797,10 @@
     mv.setAttribute('alt', alt);
     if (o.controls !== false) mv.setAttribute('camera-controls', '');
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (o.animate !== false && !reduced) {
+      mv.setAttribute('autoplay', '');
+      mv.setAttribute('animation-crossfade-duration', '0');
+    }
     if (o.rotate !== false && !reduced) {
       mv.setAttribute('auto-rotate', '');
       mv.setAttribute('rotation-per-second', o.speed || '22deg');
